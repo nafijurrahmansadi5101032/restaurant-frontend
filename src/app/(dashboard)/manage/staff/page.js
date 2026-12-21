@@ -1,0 +1,472 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+    ArrowLeft,
+    ArrowRight,
+    GripVertical,
+    Plus,
+    Shield,
+    Trash2,
+    X,
+} from "lucide-react";
+import { apiFetch } from "@/lib/api";
+
+const ALL_PERMISSIONS = [
+    { key: "can_handle_counter", label: "Counter POS & Cash Confirm" },
+    { key: "can_refund_cash", label: "Cash Refund & Order Adjustment" },
+    { key: "can_toggle_stock", label: "Kitchen Queue & Stock Toggle" },
+    { key: "can_manage_menu", label: "Manage Menu & Categories" },
+    { key: "can_manage_tables", label: "Manage Tables & QR Codes" },
+    { key: "can_view_analytics", label: "View Sales Analytics" },
+    { key: "can_manage_staff", label: "Manage Staff & Roles" },
+];
+
+export default function ManageStaffPage() {
+    const [staff, setStaff] = useState([]);
+    const [form, setForm] = useState({
+        username: "",
+        email: "",
+        password: "",
+        role: "CASHIER",
+    });
+
+    // Dual-listbox permission modal state
+    const [selectedMember, setSelectedMember] = useState(null);
+    const [availableKeys, setAvailableKeys] = useState([]);
+    const [assignedKeys, setAssignedKeys] = useState([]);
+    const [selectedAvailable, setSelectedAvailable] = useState([]);
+    const [selectedAssigned, setSelectedAssigned] = useState([]);
+    const [draggedItem, setDraggedItem] = useState(null); // { key, from: "available" | "assigned" }
+    const [savingPerms, setSavingPerms] = useState(false);
+
+    useEffect(() => {
+        loadStaff();
+    }, []);
+
+    async function loadStaff() {
+        try {
+            const res = await apiFetch("/manage/staff/", { auth: true });
+            setStaff(Array.isArray(res) ? res : []);
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function handleAddStaff(e) {
+        e.preventDefault();
+        try {
+            await apiFetch("/manage/staff/", {
+                method: "POST",
+                auth: true,
+                body: form,
+            });
+            setForm({ username: "", email: "", password: "", role: "CASHIER" });
+            await loadStaff();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    async function handleDeleteStaff(id) {
+        if (!confirm("Remove this staff member?")) return;
+        try {
+            await apiFetch(`/manage/staff/${id}/`, {
+                method: "DELETE",
+                auth: true,
+            });
+            setStaff((prev) => prev.filter((s) => s.id !== id));
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    function openPermissionModal(member) {
+        const currentPerms = member.permissions || {};
+        const assigned = ALL_PERMISSIONS.filter((p) => currentPerms[p.key]).map(
+            (p) => p.key
+        );
+        const available = ALL_PERMISSIONS.filter((p) => !currentPerms[p.key]).map(
+            (p) => p.key
+        );
+
+        setSelectedMember(member);
+        setAssignedKeys(assigned);
+        setAvailableKeys(available);
+        setSelectedAvailable([]);
+        setSelectedAssigned([]);
+    }
+
+    function toggleSelectAvailable(key) {
+        setSelectedAvailable((prev) =>
+            prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+        );
+    }
+
+    function toggleSelectAssigned(key) {
+        setSelectedAssigned((prev) =>
+            prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+        );
+    }
+
+    function moveToAssigned(keysToMove = selectedAvailable) {
+        if (keysToMove.length === 0) return;
+        setAvailableKeys((prev) => prev.filter((k) => !keysToMove.includes(k)));
+        setAssignedKeys((prev) => [
+            ...prev,
+            ...keysToMove.filter((k) => !prev.includes(k)),
+        ]);
+        setSelectedAvailable([]);
+    }
+
+    function moveToAvailable(keysToMove = selectedAssigned) {
+        if (keysToMove.length === 0) return;
+        setAssignedKeys((prev) => prev.filter((k) => !keysToMove.includes(k)));
+        setAvailableKeys((prev) => [
+            ...prev,
+            ...keysToMove.filter((k) => !prev.includes(k)),
+        ]);
+        setSelectedAssigned([]);
+    }
+
+    // Drag & Drop handlers
+    function handleDragStart(key, from) {
+        setDraggedItem({ key, from });
+    }
+
+    function handleDrop(target) {
+        if (!draggedItem || draggedItem.from === target) {
+            setDraggedItem(null);
+            return;
+        }
+        if (target === "assigned") {
+            moveToAssigned([draggedItem.key]);
+        } else {
+            moveToAvailable([draggedItem.key]);
+        }
+        setDraggedItem(null);
+    }
+
+    async function savePermissions() {
+        if (!selectedMember) return;
+        setSavingPerms(true);
+        try {
+            const payload = {};
+            ALL_PERMISSIONS.forEach((p) => {
+                payload[p.key] = assignedKeys.includes(p.key);
+            });
+
+            const updated = await apiFetch(`/manage/staff/${selectedMember.id}/`, {
+                method: "PATCH",
+                auth: true,
+                body: { permissions: payload },
+            });
+            setStaff((prev) =>
+                prev.map((m) => (m.id === selectedMember.id ? updated : m))
+            );
+            setSelectedMember(null);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setSavingPerms(false);
+        }
+    }
+
+    function getLabel(key) {
+        return ALL_PERMISSIONS.find((p) => p.key === key)?.label || key;
+    }
+
+    return (
+        <div className="p-6 max-w-6xl mx-auto space-y-6">
+            <div>
+                <h1 className="text-2xl font-bold text-slate-900">
+                    Staff & Dynamic Role Access
+                </h1>
+                <p className="text-xs text-slate-500 mt-0.5">
+                    Add staff members and assign permissions using arrows or drag & drop
+                </p>
+            </div>
+
+            {/* Add Staff Form */}
+            <form
+                onSubmit={handleAddStaff}
+                className="bg-white p-5 rounded-2xl border border-slate-200 grid sm:grid-cols-2 lg:grid-cols-5 gap-3"
+            >
+                <input
+                    type="text"
+                    required
+                    placeholder="Username"
+                    value={form.username}
+                    onChange={(e) => setForm({ ...form, username: e.target.value })}
+                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200"
+                />
+                <input
+                    type="email"
+                    placeholder="Email (optional)"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200"
+                />
+                <input
+                    type="password"
+                    required
+                    placeholder="Password"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200"
+                />
+                <select
+                    value={form.role}
+                    onChange={(e) => setForm({ ...form, role: e.target.value })}
+                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
+                >
+                    <option value="MANAGER">Manager</option>
+                    <option value="CASHIER">Cashier</option>
+                    <option value="WAITER">Waiter / Kitchen Helper</option>
+                    <option value="RESTAURANT_ADMIN">Restaurant Admin</option>
+                </select>
+                <button
+                    type="submit"
+                    className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5"
+                >
+                    <Plus className="w-4 h-4" />
+                    Add Staff
+                </button>
+            </form>
+
+            {/* Staff List */}
+            <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                    <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                        <tr>
+                            <th className="p-4">Username</th>
+                            <th className="p-4">Role</th>
+                            <th className="p-4">Status</th>
+                            <th className="p-4 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                        {staff.map((member) => (
+                            <tr key={member.id} className="hover:bg-slate-50/70">
+                                <td className="p-4 font-bold text-slate-900">
+                                    {member.username}
+                                    {member.email && (
+                                        <span className="block font-normal text-slate-400">
+                                            {member.email}
+                                        </span>
+                                    )}
+                                </td>
+                                <td className="p-4">
+                                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold text-[11px]">
+                                        {member.role}
+                                    </span>
+                                </td>
+                                <td className="p-4">
+                                    <span
+                                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                                            member.is_active
+                                                ? "bg-emerald-100 text-emerald-700"
+                                                : "bg-rose-100 text-rose-700"
+                                        }`}
+                                    >
+                                        {member.is_active ? "Active" : "Inactive"}
+                                    </span>
+                                </td>
+                                <td className="p-4 text-right space-x-2">
+                                    {member.role !== "RESTAURANT_ADMIN" && (
+                                        <button
+                                            onClick={() => openPermissionModal(member)}
+                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold"
+                                        >
+                                            <Shield className="w-3.5 h-3.5" />
+                                            Permissions
+                                        </button>
+                                    )}
+                                    <button
+                                        onClick={() => handleDeleteStaff(member.id)}
+                                        className="inline-flex items-center p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                                    >
+                                        <Trash2 className="w-4 h-4" />
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {/* Dual-Listbox Permission Transfer Modal */}
+            {selectedMember && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+                    <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">
+                                    Assign Permissions: {selectedMember.username}
+                                </h3>
+                                <p className="text-[11px] text-slate-500">
+                                    Role: {selectedMember.role} • Click items and use arrows,
+                                    double-click, or drag & drop between boxes
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => setSelectedMember(null)}
+                                className="p-1 text-slate-400 hover:text-slate-700"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Two Boxes + Center Arrows */}
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+                            {/* Left Box: Available Permissions */}
+                            <div
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={() => handleDrop("available")}
+                                className="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden flex flex-col h-72"
+                            >
+                                <div className="px-3.5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
+                                    <span className="text-xs font-bold text-slate-700">
+                                        Available Permissions
+                                    </span>
+                                    <span className="text-[10px] font-bold text-slate-500">
+                                        {availableKeys.length}
+                                    </span>
+                                </div>
+                                <div className="p-2 space-y-1.5 overflow-y-auto flex-1">
+                                    {availableKeys.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 text-center py-8">
+                                            All permissions assigned
+                                        </p>
+                                    ) : (
+                                        availableKeys.map((key) => {
+                                            const active = selectedAvailable.includes(key);
+                                            return (
+                                                <div
+                                                    key={key}
+                                                    draggable
+                                                    onDragStart={() =>
+                                                        handleDragStart(key, "available")
+                                                    }
+                                                    onClick={() => toggleSelectAvailable(key)}
+                                                    onDoubleClick={() => moveToAssigned([key])}
+                                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer select-none border transition ${
+                                                        active
+                                                            ? "bg-orange-600 text-white border-orange-600 shadow-xs"
+                                                            : "bg-white text-slate-800 border-slate-200 hover:border-orange-300"
+                                                    }`}
+                                                >
+                                                    <GripVertical
+                                                        className={`w-3.5 h-3.5 shrink-0 ${
+                                                            active
+                                                                ? "text-orange-200"
+                                                                : "text-slate-300"
+                                                        }`}
+                                                    />
+                                                    <span>{getLabel(key)}</span>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Center Arrow Buttons */}
+                            <div className="flex md:flex-col items-center justify-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => moveToAssigned()}
+                                    disabled={selectedAvailable.length === 0}
+                                    title="Assign selected"
+                                    className="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-orange-600 disabled:opacity-30 disabled:hover:bg-slate-900 transition shadow-xs"
+                                >
+                                    <ArrowRight className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => moveToAvailable()}
+                                    disabled={selectedAssigned.length === 0}
+                                    title="Remove selected"
+                                    className="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-orange-600 disabled:opacity-30 disabled:hover:bg-slate-900 transition shadow-xs"
+                                >
+                                    <ArrowLeft className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            {/* Right Box: Assigned Permissions */}
+                            <div
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={() => handleDrop("assigned")}
+                                className="rounded-xl border border-emerald-200 bg-emerald-50/30 overflow-hidden flex flex-col h-72"
+                            >
+                                <div className="px-3.5 py-2.5 bg-emerald-100/70 border-b border-emerald-200 flex items-center justify-between">
+                                    <span className="text-xs font-bold text-emerald-900">
+                                        Assigned Permissions
+                                    </span>
+                                    <span className="text-[10px] font-bold text-emerald-700">
+                                        {assignedKeys.length}
+                                    </span>
+                                </div>
+                                <div className="p-2 space-y-1.5 overflow-y-auto flex-1">
+                                    {assignedKeys.length === 0 ? (
+                                        <p className="text-[11px] text-slate-400 text-center py-8">
+                                            No permissions assigned yet
+                                        </p>
+                                    ) : (
+                                        assignedKeys.map((key) => {
+                                            const active = selectedAssigned.includes(key);
+                                            return (
+                                                <div
+                                                    key={key}
+                                                    draggable
+                                                    onDragStart={() =>
+                                                        handleDragStart(key, "assigned")
+                                                    }
+                                                    onClick={() => toggleSelectAssigned(key)}
+                                                    onDoubleClick={() => moveToAvailable([key])}
+                                                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium cursor-pointer select-none border transition ${
+                                                        active
+                                                            ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                                                            : "bg-white text-slate-800 border-emerald-200 hover:border-emerald-400"
+                                                    }`}
+                                                >
+                                                    <GripVertical
+                                                        className={`w-3.5 h-3.5 shrink-0 ${
+                                                            active
+                                                                ? "text-slate-400"
+                                                                : "text-emerald-300"
+                                                        }`}
+                                                    />
+                                                    <span>{getLabel(key)}</span>
+                                                </div>
+                                            );
+                                        })
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Footer Actions */}
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setSelectedMember(null)}
+                                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={savePermissions}
+                                disabled={savingPerms}
+                                className="px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50"
+                            >
+                                {savingPerms ? "Saving..." : "Save Permissions"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

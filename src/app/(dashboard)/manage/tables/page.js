@@ -1,0 +1,294 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+    AlertTriangle,
+    Check,
+    Copy,
+    ExternalLink,
+    Plus,
+    QrCode,
+    Trash2,
+} from "lucide-react";
+import { apiFetch } from "@/lib/api";
+
+export default function ManageTablesPage() {
+    const [tables, setTables] = useState([]);
+    const [subscription, setSubscription] = useState({
+        plan_name: "Starter",
+        max_tables: 0,
+        current_count: 0,
+        is_active: true,
+    });
+    const [tableNumber, setTableNumber] = useState("");
+    const [copiedSlug, setCopiedSlug] = useState(null);
+    const [origin, setOrigin] = useState("http://localhost:3000");
+
+    // Subscription Limit Modal state
+    const [showLimitModal, setShowLimitModal] = useState(false);
+    const [limitTitle, setLimitTitle] = useState("Table Limit Reached");
+    const [limitMessage, setLimitMessage] = useState("");
+
+    useEffect(() => {
+        if (typeof window !== "undefined") {
+            setOrigin(window.location.origin);
+        }
+        loadTables();
+    }, []);
+
+    async function loadTables() {
+        try {
+            const res = await apiFetch("/manage/tables/", { auth: true });
+            if (Array.isArray(res)) {
+                setTables(res);
+            } else {
+                setTables(res.tables || []);
+                if (res.subscription) {
+                    setSubscription(res.subscription);
+                }
+            }
+        } catch (err) {
+            console.error(err);
+        }
+    }
+
+    async function handleAddTable(e) {
+        e.preventDefault();
+        if (!tableNumber.trim()) return;
+
+        if (!subscription.is_active) {
+            setLimitTitle("Subscription Inactive");
+            setLimitMessage(
+                "Your restaurant does not have an active subscription. Please contact the Super Admin."
+            );
+            setShowLimitModal(true);
+            return;
+        }
+
+        if (
+            subscription.max_tables > 0 &&
+            tables.length >= subscription.max_tables
+        ) {
+            setLimitTitle("Table Limit Reached");
+            setLimitMessage(
+                `You have reached the limit of ${subscription.max_tables} tables on your "${subscription.plan_name}" plan. Please contact the Super Admin to upgrade and add more tables.`
+            );
+            setShowLimitModal(true);
+            return;
+        }
+
+        try {
+            await apiFetch("/manage/tables/", {
+                method: "POST",
+                auth: true,
+                body: { table_number: tableNumber.trim() },
+            });
+            setTableNumber("");
+            await loadTables();
+        } catch (err) {
+            if (err?.status === 403 && err?.code === "SUBSCRIPTION_INACTIVE") {
+                setLimitTitle("Subscription Inactive");
+                setLimitMessage(err.message);
+                setShowLimitModal(true);
+            } else if (err?.status === 403 && err?.code === "TABLE_LIMIT_REACHED") {
+                setLimitTitle("Table Limit Reached");
+                setLimitMessage(err.message);
+                setShowLimitModal(true);
+            } else {
+                alert(err?.message || "Failed to add table.");
+            }
+        }
+    }
+
+    async function handleDeleteTable(id) {
+        if (!confirm("Delete this table and deactivate its QR code?")) return;
+        try {
+            await apiFetch(`/manage/tables/${id}/`, {
+                method: "DELETE",
+                auth: true,
+            });
+            setTables((prev) => prev.filter((t) => t.id !== id));
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    function copyMenuUrl(slug) {
+        const fullUrl = `${origin}/menu/${slug}`;
+        navigator.clipboard.writeText(fullUrl);
+        setCopiedSlug(slug);
+        setTimeout(() => setCopiedSlug(null), 2000);
+    }
+
+    const isLimitReached =
+        subscription.max_tables > 0 && tables.length >= subscription.max_tables;
+
+    return (
+        <div className="p-6 max-w-6xl mx-auto space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-slate-900">
+                        Tables & Static QR Codes
+                    </h1>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                        Each table receives a permanent static QR slug for table stickers
+                    </p>
+                </div>
+
+                <form onSubmit={handleAddTable} className="flex items-center gap-2">
+                    <input
+                        type="text"
+                        required
+                        placeholder="Table No. (e.g. T-05)"
+                        value={tableNumber}
+                        onChange={(e) => setTableNumber(e.target.value)}
+                        className="text-xs bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                    />
+                    <button
+                        type="submit"
+                        className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition"
+                    >
+                        <Plus className="w-4 h-4" />
+                        Add Table
+                    </button>
+                </form>
+            </div>
+
+            {/* Subscription Usage Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+                <div>
+                    <p className="text-xs font-bold text-slate-800">
+                        Subscription Plan:{" "}
+                        <span className="text-orange-600">{subscription.plan_name}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                        Tables Used:{" "}
+                        <span className="font-semibold text-slate-800">
+                            {tables.length} / {subscription.max_tables || "—"}
+                        </span>
+                    </p>
+                </div>
+                <span
+                    className={`rounded-full px-3 py-1 text-[11px] font-bold ${!subscription.is_active
+                            ? "bg-rose-100 text-rose-700"
+                            : isLimitReached
+                                ? "bg-amber-100 text-amber-800"
+                                : "bg-emerald-100 text-emerald-700"
+                        }`}
+                >
+                    {!subscription.is_active
+                        ? "Subscription Inactive"
+                        : isLimitReached
+                            ? "Limit Reached"
+                            : "Active"}
+                </span>
+            </div>
+
+            {/* Printable QR Cards Grid */}
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {tables.map((table) => {
+                    const guestUrl = `${origin}/menu/${table.static_qr_slug}`;
+                    const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
+                        guestUrl
+                    )}`;
+
+                    return (
+                        <div
+                            key={table.id}
+                            className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs flex flex-col items-center text-center space-y-4"
+                        >
+                            <div className="w-full flex items-center justify-between">
+                                <span className="text-xs font-extrabold bg-slate-900 text-white px-3 py-1 rounded-full">
+                                    Table {table.table_number}
+                                </span>
+                                <button
+                                    onClick={() => handleDeleteTable(table.id)}
+                                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            {/* Scannable QR Preview */}
+                            <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200/80">
+                                <img
+                                    src={qrImageUrl}
+                                    alt={`QR for Table ${table.table_number}`}
+                                    className="w-36 h-36 rounded-lg"
+                                />
+                            </div>
+
+                            <div className="space-y-1">
+                                <p className="text-[11px] font-mono text-slate-500 flex items-center justify-center gap-1">
+                                    <QrCode className="w-3 h-3 text-orange-600" />
+                                    Slug: {table.static_qr_slug}
+                                </p>
+                            </div>
+
+                            {/* Copy & Preview Actions */}
+                            <div className="w-full grid grid-cols-2 gap-2 pt-1">
+                                <button
+                                    onClick={() => copyMenuUrl(table.static_qr_slug)}
+                                    className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                                >
+                                    {copiedSlug === table.static_qr_slug ? (
+                                        <>
+                                            <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                            Copied
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Copy className="w-3.5 h-3.5" />
+                                            Copy Link
+                                        </>
+                                    )}
+                                </button>
+
+                                <a
+                                    href={`/menu/${table.static_qr_slug}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                                >
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    Open Menu
+                                </a>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {/* Upgrade Limit Modal */}
+            {showLimitModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
+                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+                        <div className="flex items-start gap-3">
+                            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700">
+                                <AlertTriangle className="w-5 h-5" />
+                            </div>
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900">
+                                    {limitTitle}
+                                </h3>
+                                <p className="mt-1 text-xs text-slate-600 leading-relaxed">
+                                    {limitMessage}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex justify-end pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setShowLimitModal(false)}
+                                className="rounded-xl bg-slate-900 hover:bg-slate-800 px-5 py-2 text-xs font-bold text-white transition"
+                            >
+                                Got it
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

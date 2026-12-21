@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* Digital Menu Book Page Flip Animations */
+@keyframes pageFlipNext {
+    0% {
+        opacity: 0;
+        transform: perspective(1200px) rotateY(-12deg) translateX(24px);
+    }
+    100% {
+        opacity: 1;
+        transform: perspective(1200px) rotateY(0deg) translateX(0);
+    }
+}
+
+@keyframes pageFlipPrev {
+    0% {
+        opacity: 0;
+        transform: perspective(1200px) rotateY(12deg) translateX(-24px);
+    }
+    100% {
+        opacity: 1;
+        transform: perspective(1200px) rotateY(0deg) translateX(0);
+    }
+}
+
+.animate-page-next {
+    animation: pageFlipNext 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transform-origin: left center;
+}
+
+.animate-page-prev {
+    animation: pageFlipPrev 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transform-origin: right center;
+}
+
+/* Water-surface Float Up Modal Animation */
+@keyframes floatUpModal {
+    0% {
+        opacity: 0;
+        transform: translateY(36px) scale(0.94);
+        filter: blur(4px);
+    }
+    65% {
+        opacity: 1;
+        transform: translateY(-4px) scale(1.01);
+        filter: blur(0px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0px);
+    }
+}
+
+.animate-float-up {
+    animation: floatUpModal 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
