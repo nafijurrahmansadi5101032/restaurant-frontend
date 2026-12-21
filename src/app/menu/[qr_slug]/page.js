@@ -361,7 +361,7 @@ export default function GuestTableMenuPage() {
     const logoUrl = resolveMediaUrl(restaurant.logo);
 
     return (
-        <div className="max-w-md mx-auto min-h-screen bg-[#FAF9F6] pb-28 relative shadow-sm">
+        <div className={`max-w-md mx-auto min-h-screen bg-[#FAF9F6] relative shadow-sm overflow-x-clip ${totalCount > 0 ? "pb-28" : "pb-6"}`}>
             {/* Restaurant Hero Banner (UNCHANGED) */}
             <div className="relative h-44 w-full bg-gradient-to-br from-stone-900 via-stone-800 to-orange-950 overflow-hidden">
                 {bannerUrl && (
@@ -410,19 +410,20 @@ export default function GuestTableMenuPage() {
             <div className="sticky top-0 z-20 bg-[#FAF9F6]/95 backdrop-blur-md border-b border-stone-200/80 px-4 py-3 space-y-3">
                 {/* Search Input */}
                 <div className="relative">
-                    <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-2.5" />
+                    <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                         type="text"
                         placeholder="Search your food..."
                         value={searchQuery}
                         onChange={(e) => handleSearchChange(e.target.value)}
-                        className="w-full bg-white text-xs text-stone-900 placeholder:text-stone-400 pl-9 pr-9 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-orange-500 transition"
+                        className="w-full bg-white text-base sm:text-xs text-stone-900 placeholder:text-stone-400 pl-9 pr-10 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-orange-500 transition"
                     />
                     {searchQuery && (
                         <button
                             type="button"
                             onClick={() => handleSearchChange("")}
-                            className="absolute right-3 top-2.5 text-stone-400 hover:text-stone-600"
+                            aria-label="Clear search"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-600"
                         >
                             <X className="w-4 h-4" />
                         </button>
@@ -549,17 +550,18 @@ export default function GuestTableMenuPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => updateQuantity(item, 1)}
-                                                className="w-full bg-white text-orange-600 border border-orange-200 hover:bg-orange-50 active:scale-95 font-bold text-xs py-1.5 rounded-xl shadow-2xs transition-all flex items-center justify-center gap-1"
+                                                className="w-full min-h-[36px] bg-white text-orange-600 border border-orange-200 hover:bg-orange-50 active:scale-95 font-bold text-xs py-1.5 rounded-xl shadow-2xs transition-all flex items-center justify-center gap-1"
                                             >
                                                 <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                                 Add
                                             </button>
                                         ) : (
-                                            <div className="w-full bg-orange-600 text-white rounded-xl shadow-sm flex items-center justify-between px-2 py-1">
+                                            <div className="w-full min-h-[36px] bg-orange-600 text-white rounded-xl shadow-sm flex items-center justify-between px-1.5 py-0.5">
                                                 <button
                                                     type="button"
                                                     onClick={() => updateQuantity(item, -1)}
-                                                    className="p-0.5 hover:bg-orange-700 rounded-lg transition"
+                                                    aria-label="Decrease quantity"
+                                                    className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center hover:bg-orange-700 rounded-lg transition"
                                                 >
                                                     <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
                                                 </button>
@@ -569,7 +571,8 @@ export default function GuestTableMenuPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => updateQuantity(item, 1)}
-                                                    className="p-0.5 hover:bg-orange-700 rounded-lg transition"
+                                                    aria-label="Increase quantity"
+                                                    className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center hover:bg-orange-700 rounded-lg transition"
                                                 >
                                                     <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                                                 </button>
@@ -584,18 +587,18 @@ export default function GuestTableMenuPage() {
 
                 {/* Book Pagination Controls */}
                 {totalPages > 1 && (
-                    <div className="flex items-center justify-between bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-2xs">
+                    <div className="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 sm:px-3.5 py-2.5 border border-stone-200/80 shadow-2xs">
                         <button
                             type="button"
                             disabled={currentPage === 1}
                             onClick={() => goToPage(currentPage - 1)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                            className="inline-flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0"
                         >
                             <ChevronLeft className="w-3.5 h-3.5" />
                             Previous
                         </button>
 
-                        <span className="text-xs font-bold text-stone-700">
+                        <span className="text-xs font-bold text-stone-700 text-center">
                             Page {currentPage} of {totalPages}
                         </span>
 
@@ -603,7 +606,7 @@ export default function GuestTableMenuPage() {
                             type="button"
                             disabled={currentPage === totalPages}
                             onClick={() => goToPage(currentPage + 1)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                            className="inline-flex items-center gap-1 px-3 py-2 min-h-[40px] rounded-xl text-xs font-bold text-white bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed transition shrink-0"
                         >
                             Next
                             <ChevronRight className="w-3.5 h-3.5" />
@@ -639,14 +642,14 @@ export default function GuestTableMenuPage() {
             {/* Float-Up Item Details Popup */}
             {activeItem && (
                 <div
-                    className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
                     onClick={() => setActiveItem(null)}
                 >
                     <div
-                        className="animate-float-up bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-stone-200"
+                        className="animate-float-up bg-white w-full max-w-sm max-h-[90vh] flex flex-col rounded-3xl overflow-hidden shadow-2xl border border-stone-200"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="relative w-full h-48 bg-stone-100">
+                        <div className="relative w-full h-44 sm:h-48 bg-stone-100 shrink-0">
                             {resolveMediaUrl(activeItem.image) ? (
                                 <img
                                     src={resolveMediaUrl(activeItem.image)}
@@ -661,21 +664,22 @@ export default function GuestTableMenuPage() {
                             <button
                                 type="button"
                                 onClick={() => setActiveItem(null)}
-                                className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition"
+                                aria-label="Close item details"
+                                className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <div className="p-5 space-y-3.5">
+                        <div className="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
                             <div className="flex items-start justify-between gap-3">
-                                <div>
+                                <div className="min-w-0">
                                     {activeItem.category_name && (
                                         <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md">
                                             {activeItem.category_name}
                                         </span>
                                     )}
-                                    <h2 className="text-base font-extrabold text-stone-900 mt-1">
+                                    <h2 className="text-base font-extrabold text-stone-900 mt-1 break-words">
                                         {activeItem.name}
                                     </h2>
                                 </div>
@@ -696,21 +700,23 @@ export default function GuestTableMenuPage() {
 
                             {activeItem.is_available ? (
                                 <div className="flex items-center gap-2.5 pt-1">
-                                    <div className="flex items-center gap-2.5 bg-stone-100 rounded-xl px-2.5 py-2">
+                                    <div className="flex items-center gap-1.5 bg-stone-100 rounded-xl px-1.5 py-1">
                                         <button
                                             type="button"
                                             onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                                            className="p-1 text-stone-700 hover:text-orange-600"
+                                            aria-label="Decrease quantity"
+                                            className="p-1.5 min-w-[34px] min-h-[34px] flex items-center justify-center text-stone-700 hover:text-orange-600"
                                         >
                                             <Minus className="w-3.5 h-3.5" />
                                         </button>
-                                        <span className="text-xs font-extrabold text-stone-900 w-4 text-center">
+                                        <span className="text-xs font-extrabold text-stone-900 w-5 text-center">
                                             {modalQty}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setModalQty((q) => q + 1)}
-                                            className="p-1 text-stone-700 hover:text-orange-600"
+                                            aria-label="Increase quantity"
+                                            className="p-1.5 min-w-[34px] min-h-[34px] flex items-center justify-center text-stone-700 hover:text-orange-600"
                                         >
                                             <Plus className="w-3.5 h-3.5" />
                                         </button>
@@ -719,7 +725,7 @@ export default function GuestTableMenuPage() {
                                     <button
                                         type="button"
                                         onClick={handleModalAdd}
-                                        className="flex-1 bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold py-2.5 rounded-xl shadow-xs transition"
+                                        className="flex-1 min-h-[44px] bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold py-2.5 px-3 rounded-xl shadow-xs transition"
                                     >
                                         Add to Order • ৳{" "}
                                         {(parseFloat(activeItem.price) * modalQty).toFixed(0)}
@@ -738,15 +744,15 @@ export default function GuestTableMenuPage() {
             {/* Centered Checkout Modal with Click-Outside-to-Close (UNCHANGED) */}
             {isCartOpen && (
                 <div
-                    className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+                    className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
                     onClick={() => setIsCartOpen(false)}
                 >
                     <div
-                        className="bg-white w-full max-w-md rounded-3xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden"
+                        className="bg-white w-full max-w-md rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Modal Header */}
-                        <div className="px-5 py-4 border-b border-stone-100 flex items-center justify-between shrink-0">
+                        <div className="px-4 sm:px-5 py-4 border-b border-stone-100 flex items-center justify-between shrink-0">
                             <div>
                                 <h3 className="text-lg font-bold text-stone-900">Your Order</h3>
                                 <p className="text-xs text-stone-500">
@@ -756,14 +762,15 @@ export default function GuestTableMenuPage() {
                             <button
                                 type="button"
                                 onClick={() => setIsCartOpen(false)}
-                                className="p-2 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 transition"
+                                aria-label="Close order modal"
+                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 transition"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
                         {/* Cart Items, Voucher & Payment */}
-                        <form onSubmit={handlePlaceOrder} className="overflow-y-auto p-5 space-y-5">
+                        <form onSubmit={handlePlaceOrder} className="overflow-y-auto p-4 sm:p-5 space-y-5 flex-1">
                             <div className="space-y-3.5">
                                 {cartItems.map(({ item, quantity, special_note }) => (
                                     <div
@@ -771,8 +778,8 @@ export default function GuestTableMenuPage() {
                                         className="bg-stone-50 rounded-2xl p-3.5 border border-stone-200/70 space-y-2.5"
                                     >
                                         <div className="flex items-center justify-between gap-2">
-                                            <div>
-                                                <p className="font-semibold text-sm text-stone-900">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="font-semibold text-sm text-stone-900 break-words">
                                                     {item.name}
                                                 </p>
                                                 <p className="text-xs text-stone-500">
@@ -783,11 +790,12 @@ export default function GuestTableMenuPage() {
                                                 </p>
                                             </div>
 
-                                            <div className="flex items-center gap-2 bg-white border border-stone-200 rounded-xl px-2 py-1">
+                                            <div className="flex items-center gap-1 bg-white border border-stone-200 rounded-xl px-1.5 py-0.5 shrink-0">
                                                 <button
                                                     type="button"
                                                     onClick={() => updateQuantity(item, -1)}
-                                                    className="p-1 text-stone-600 hover:text-orange-600"
+                                                    aria-label="Decrease quantity"
+                                                    className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center text-stone-600 hover:text-orange-600"
                                                 >
                                                     <Minus className="w-3.5 h-3.5" />
                                                 </button>
@@ -797,7 +805,8 @@ export default function GuestTableMenuPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => updateQuantity(item, 1)}
-                                                    className="p-1 text-stone-600 hover:text-orange-600"
+                                                    aria-label="Increase quantity"
+                                                    className="p-1.5 min-w-[30px] min-h-[30px] flex items-center justify-center text-stone-600 hover:text-orange-600"
                                                 >
                                                     <Plus className="w-3.5 h-3.5" />
                                                 </button>
@@ -806,13 +815,13 @@ export default function GuestTableMenuPage() {
 
                                         {/* Kitchen Note Input */}
                                         <div className="relative">
-                                            <MessageSquare className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
+                                            <MessageSquare className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                             <input
                                                 type="text"
                                                 placeholder="Add kitchen note (e.g., less spicy, no onion)"
                                                 value={special_note}
                                                 onChange={(e) => updateSpecialNote(item.id, e.target.value)}
-                                                className="w-full bg-white text-xs text-stone-800 placeholder:text-stone-400 pl-8 pr-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-orange-500"
+                                                className="w-full bg-white text-base sm:text-xs text-stone-800 placeholder:text-stone-400 pl-8 pr-3 py-2 rounded-xl border border-stone-200 focus:outline-none focus:border-orange-500"
                                             />
                                         </div>
                                     </div>
@@ -825,28 +834,28 @@ export default function GuestTableMenuPage() {
                                     Have a Voucher Code?
                                 </label>
                                 {appliedVoucher ? (
-                                    <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
-                                        <div className="flex items-center gap-2 text-emerald-800">
+                                    <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+                                        <div className="flex items-center gap-2 text-emerald-800 min-w-0">
                                             <CheckCircle2 className="w-4 h-4 shrink-0" />
-                                            <span className="text-xs font-bold">
+                                            <span className="text-xs font-bold truncate">
                                                 {appliedVoucher.code}
                                             </span>
-                                            <span className="text-xs text-emerald-700">
+                                            <span className="text-xs text-emerald-700 shrink-0">
                                                 (-৳ {discountAmount.toFixed(0)})
                                             </span>
                                         </div>
                                         <button
                                             type="button"
                                             onClick={handleRemoveVoucher}
-                                            className="text-xs font-semibold text-emerald-700 hover:text-emerald-900"
+                                            className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 py-1 px-2 shrink-0"
                                         >
                                             Remove
                                         </button>
                                     </div>
                                 ) : (
                                     <div className="flex gap-2">
-                                        <div className="relative flex-1">
-                                            <Tag className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-2.5" />
+                                        <div className="relative flex-1 min-w-0">
+                                            <Tag className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                                             <input
                                                 type="text"
                                                 placeholder="Enter code (e.g. SAVE50)"
@@ -854,14 +863,14 @@ export default function GuestTableMenuPage() {
                                                 onChange={(e) =>
                                                     setVoucherInput(e.target.value.toUpperCase())
                                                 }
-                                                className="w-full bg-white text-xs text-stone-900 placeholder:text-stone-400 pl-8 pr-3 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-orange-500"
+                                                className="w-full bg-white text-base sm:text-xs text-stone-900 placeholder:text-stone-400 pl-8 pr-3 py-2.5 rounded-xl border border-stone-200 focus:outline-none focus:border-orange-500"
                                             />
                                         </div>
                                         <button
                                             type="button"
                                             onClick={handleApplyVoucher}
                                             disabled={applyingVoucher || !voucherInput.trim()}
-                                            className="px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-xs font-semibold transition"
+                                            className="px-4 py-2.5 min-h-[42px] shrink-0 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-xs font-semibold transition"
                                         >
                                             {applyingVoucher ? "..." : "Apply"}
                                         </button>
@@ -901,7 +910,7 @@ export default function GuestTableMenuPage() {
                                 <label className="text-xs font-bold uppercase tracking-wider text-stone-500">
                                     How would you like to pay?
                                 </label>
-                                <div className={`grid gap-2.5 ${isBkashReady ? "grid-cols-2" : "grid-cols-1"}`}>
+                                <div className={`grid gap-2.5 ${isBkashReady ? "grid-cols-1 min-[360px]:grid-cols-2" : "grid-cols-1"}`}>
                                     <button
                                         type="button"
                                         onClick={() => setPaymentMethod("CASH")}
@@ -956,7 +965,7 @@ export default function GuestTableMenuPage() {
                             <button
                                 type="submit"
                                 disabled={submitting}
-                                className={`w-full disabled:opacity-60 text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition ${
+                                className={`w-full min-h-[48px] disabled:opacity-60 text-white font-bold text-sm py-3.5 rounded-2xl shadow-lg flex items-center justify-center gap-2 transition ${
                                     paymentMethod === "BKASH" && isBkashReady
                                         ? "bg-pink-600 hover:bg-pink-700 shadow-pink-600/20"
                                         : "bg-orange-600 hover:bg-orange-700 shadow-orange-600/20"

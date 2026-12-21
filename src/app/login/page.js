@@ -37,8 +37,8 @@ export default function StaffLoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-[#FAF9F6] flex flex-col justify-center items-center p-5">
-            <div className="w-full max-w-sm bg-white rounded-3xl p-7 border border-stone-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-6">
+        <div className="min-h-screen bg-[#FAF9F6] flex flex-col justify-center items-center p-4 sm:p-5">
+            <div className="w-full max-w-sm bg-white rounded-3xl p-5 sm:p-7 border border-stone-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.04)] space-y-6">
                 {/* Brand Header */}
                 <div className="text-center space-y-2">
                     <div className="w-12 h-12 rounded-2xl bg-orange-600 text-white flex items-center justify-center mx-auto shadow-md shadow-orange-600/20">
@@ -57,7 +57,7 @@ export default function StaffLoginPage() {
                             Username
                         </label>
                         <div className="relative">
-                            <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
+                            <User className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             <input
                                 type="text"
                                 required
@@ -65,7 +65,7 @@ export default function StaffLoginPage() {
                                 placeholder="Enter your staff username"
                                 value={username}
                                 onChange={(e) => setUsername(e.target.value)}
-                                className="w-full text-sm pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-orange-600 transition"
+                                className="w-full text-base sm:text-sm pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-orange-600 transition"
                             />
                         </div>
                     </div>
@@ -75,7 +75,7 @@ export default function StaffLoginPage() {
                             Password
                         </label>
                         <div className="relative">
-                            <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-3" />
+                            <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             <input
                                 type="password"
                                 required
@@ -83,7 +83,7 @@ export default function StaffLoginPage() {
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full text-sm pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-orange-600 transition"
+                                className="w-full text-base sm:text-sm pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-orange-600 transition"
                             />
                         </div>
                     </div>
@@ -97,7 +97,7 @@ export default function StaffLoginPage() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-stone-900 hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition"
+                        className="w-full min-h-[44px] bg-stone-900 hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition"
                     >
                         {loading ? "Signing in..." : "Continue to Workspace"}
                         {!loading && <ArrowRight className="w-4 h-4" />}

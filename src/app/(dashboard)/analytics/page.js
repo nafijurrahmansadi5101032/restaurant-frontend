@@ -77,11 +77,11 @@ export default function SalesAnalyticsPage() {
     const maxQty = breakdown.length > 0 ? breakdown[0].quantity_sold : 1;
 
     return (
-        <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5 sm:space-y-6">
             {/* Header & Single-Date Picker */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                         Sales & Item Performance
                     </h1>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -89,20 +89,20 @@ export default function SalesAnalyticsPage() {
                     </p>
                 </div>
 
-                <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2 shadow-2xs">
-                    <Calendar className="w-4 h-4 text-orange-600" />
+                <div className="w-full sm:w-auto flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3.5 py-2 min-h-[42px] shadow-2xs">
+                    <Calendar className="w-4 h-4 text-orange-600 shrink-0" />
                     <input
                         type="date"
                         value={selectedDate}
                         max={todayStr}
                         onChange={(e) => setSelectedDate(e.target.value)}
-                        className="text-xs font-bold text-slate-800 focus:outline-none"
+                        className="w-full sm:w-auto text-base sm:text-xs font-bold text-slate-800 focus:outline-none"
                     />
                 </div>
             </div>
 
             {/* 4 KPI Summary Cards */}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
                 <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-2">
                     <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                         <DollarSign className="w-5 h-5" />
@@ -201,22 +201,22 @@ export default function SalesAnalyticsPage() {
 
             {/* Top Selling Dish Spotlight */}
             {report?.top_selling_item && (
-                <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-orange-950 text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-md">
-                    <div className="flex items-center gap-4">
+                <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-orange-950 text-white rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-md">
+                    <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
                         <div className="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-400/30 text-orange-400 flex items-center justify-center shrink-0">
                             <Award className="w-6 h-6" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-orange-400">
                                 Top-Selling Dish on {report.date}
                             </span>
-                            <h2 className="text-xl font-extrabold mt-0.5">
+                            <h2 className="text-lg sm:text-xl font-extrabold mt-0.5 break-words">
                                 {report.top_selling_item.name}
                             </h2>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-6">
+                    <div className="w-full sm:w-auto flex items-center justify-between sm:justify-start gap-6 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/10">
                         <div>
                             <p className="text-[11px] text-slate-400">Portions Sold</p>
                             <p className="text-lg font-extrabold">
@@ -234,8 +234,8 @@ export default function SalesAnalyticsPage() {
             )}
 
             {/* Item-Wise Sales Breakdown Table */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
-                <div className="flex items-center justify-between">
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-orange-600" />
                         Item-Wise Sales Breakdown

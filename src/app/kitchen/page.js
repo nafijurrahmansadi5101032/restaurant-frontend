@@ -134,43 +134,45 @@ export default function KitchenAndWaiterPage() {
     return (
         <div className="min-h-screen bg-[#FAF9F6] pb-16">
             {/* Top Sticky Kitchen Header */}
-            <header className="sticky top-0 z-20 bg-stone-900 text-white px-4 py-3.5 shadow-md">
-                <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center">
+            <header className="sticky top-0 z-20 bg-stone-900 text-white px-3 sm:px-4 py-3 sm:py-3.5 shadow-md">
+                <div className="max-w-3xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div className="w-9 h-9 rounded-xl bg-orange-600 flex items-center justify-center shrink-0">
                             <ChefHat className="w-5 h-5" />
                         </div>
-                        <div>
-                            <h1 className="text-base font-bold leading-tight">
+                        <div className="min-w-0">
+                            <h1 className="text-sm sm:text-base font-bold leading-tight truncate">
                                 {user.restaurant?.name || "Kitchen Display"}
                             </h1>
-                            <p className="text-[11px] text-stone-400">
+                            <p className="text-[11px] text-stone-400 truncate">
                                 {user.username} • {user.role.replace("_", " ")}
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         {canAccessCounter && (
                             <button
                                 onClick={() => router.push("/counter")}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-2 rounded-xl transition"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold bg-stone-800 hover:bg-stone-700 text-stone-200 px-2.5 sm:px-3 py-2 min-h-[40px] rounded-xl transition"
                             >
-                                <LayoutDashboard className="w-3.5 h-3.5 text-orange-400" />
-                                Counter
+                                <LayoutDashboard className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+                                <span className="hidden min-[360px]:inline">Counter</span>
                             </button>
                         )}
                         <button
                             onClick={() => fetchKitchenData(true)}
                             title="Refresh Queue"
-                            className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 transition"
+                            aria-label="Refresh Queue"
+                            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 transition"
                         >
                             <RefreshCw className="w-4 h-4" />
                         </button>
                         <button
                             onClick={handleLogout}
                             title="Sign Out"
-                            className="p-2 rounded-xl bg-stone-800 hover:bg-rose-950 text-stone-300 hover:text-rose-300 transition"
+                            aria-label="Sign Out"
+                            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl bg-stone-800 hover:bg-rose-950 text-stone-300 hover:text-rose-300 transition"
                         >
                             <LogOut className="w-4 h-4" />
                         </button>
@@ -178,29 +180,29 @@ export default function KitchenAndWaiterPage() {
                 </div>
             </header>
 
-            <main className="max-w-3xl mx-auto p-4 space-y-5">
+            <main className="max-w-3xl mx-auto p-3 sm:p-4 space-y-4 sm:space-y-5">
                 {/* Workspace Switcher Tabs */}
                 <div className="grid grid-cols-2 gap-2 bg-stone-200/70 p-1.5 rounded-2xl">
                     <button
                         onClick={() => setActiveTab("QUEUE")}
-                        className={`py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === "QUEUE"
+                        className={`py-2.5 px-2 sm:px-4 min-h-[44px] rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition ${activeTab === "QUEUE"
                                 ? "bg-white text-stone-900 shadow-xs"
                                 : "text-stone-600 hover:text-stone-900"
                             }`}
                     >
-                        <ChefHat className="w-4 h-4 text-orange-600" />
-                        Active Orders ({orders.length})
+                        <ChefHat className="w-4 h-4 text-orange-600 shrink-0" />
+                        <span className="truncate">Active Orders ({orders.length})</span>
                     </button>
 
                     <button
                         onClick={() => setActiveTab("STOCK")}
-                        className={`py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${activeTab === "STOCK"
+                        className={`py-2.5 px-2 sm:px-4 min-h-[44px] rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 transition ${activeTab === "STOCK"
                                 ? "bg-white text-stone-900 shadow-xs"
                                 : "text-stone-600 hover:text-stone-900"
                             }`}
                     >
-                        <PackageCheck className="w-4 h-4 text-emerald-600" />
-                        Quick Stock Toggle
+                        <PackageCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span className="truncate">Quick Stock Toggle</span>
                     </button>
                 </div>
 
@@ -288,7 +290,7 @@ export default function KitchenAndWaiterPage() {
                                             <button
                                                 onClick={() => handleMarkReady(order.id)}
                                                 disabled={actionLoadingId === order.id}
-                                                className="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition"
+                                                className="w-full min-h-[48px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-60 text-white font-bold text-sm py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition"
                                             >
                                                 <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
                                                 {actionLoadingId === order.id
@@ -326,8 +328,8 @@ export default function KitchenAndWaiterPage() {
                                         key={item.id}
                                         className="py-3.5 flex items-center justify-between gap-3"
                                     >
-                                        <div>
-                                            <p className="text-sm font-semibold text-stone-900">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-semibold text-stone-900 break-words">
                                                 {item.name}
                                             </p>
                                             <p className="text-[11px] text-stone-400">
@@ -338,7 +340,7 @@ export default function KitchenAndWaiterPage() {
                                         <button
                                             onClick={() => handleToggleStock(item)}
                                             disabled={actionLoadingId === item.id}
-                                            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${item.is_available
+                                            className={`px-3.5 py-2 min-h-[40px] shrink-0 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${item.is_available
                                                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
                                                     : "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
                                                 }`}

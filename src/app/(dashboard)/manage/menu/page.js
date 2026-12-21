@@ -355,9 +355,9 @@ export default function ManageMenuPage() {
     }
 
     return (
-        <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5 sm:space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                     Menu & Category Builder
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -366,11 +366,11 @@ export default function ManageMenuPage() {
             </div>
 
             {/* Creation Forms Grid */}
-            <div className="grid lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
                 {/* Add Category (Auto Sequential) */}
                 <form
                     onSubmit={handleCreateCategory}
-                    className="lg:col-span-5 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-4"
+                    className="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs space-y-4"
                 >
                     <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <FolderPlus className="w-4 h-4 text-orange-600" />
@@ -388,14 +388,14 @@ export default function ManageMenuPage() {
                                 placeholder="e.g. Light Bites, Snacks, Main Course"
                                 value={catName}
                                 onChange={(e) => setCatName(e.target.value)}
-                                className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
                     </div>
 
                     <button
                         type="submit"
-                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl transition"
+                        className="w-full min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl transition"
                     >
                         Add Category
                     </button>
@@ -412,23 +412,24 @@ export default function ManageMenuPage() {
                                 onDragStart={() => setDraggingCatId(cat.id)}
                                 onDragOver={(e) => e.preventDefault()}
                                 onDrop={() => handleCategoryDrop(cat.id)}
-                                className={`flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl text-xs border cursor-grab active:cursor-grabbing transition ${
+                                className={`flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl text-xs border cursor-grab active:cursor-grabbing transition ${
                                     draggingCatId === cat.id
                                         ? "border-orange-400 bg-orange-50/70 opacity-70"
                                         : "border-transparent hover:border-slate-200"
                                 }`}
                             >
-                                <div className="flex items-center gap-2">
-                                    <GripVertical className="w-3.5 h-3.5 text-slate-400" />
-                                    <span className="w-5 h-5 rounded-md bg-orange-100 text-orange-700 font-bold text-[11px] flex items-center justify-center">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                    <GripVertical className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    <span className="w-5 h-5 rounded-md bg-orange-100 text-orange-700 font-bold text-[11px] flex items-center justify-center shrink-0">
                                         {idx + 1}
                                     </span>
-                                    <span className="font-semibold text-slate-800">{cat.name}</span>
+                                    <span className="font-semibold text-slate-800 truncate">{cat.name}</span>
                                 </div>
                                 <button
                                     type="button"
                                     onClick={() => handleDeleteCategory(cat.id)}
-                                    className="text-slate-400 hover:text-rose-600"
+                                    aria-label={`Delete ${cat.name}`}
+                                    className="p-1.5 min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-rose-600 shrink-0"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -440,14 +441,14 @@ export default function ManageMenuPage() {
                 {/* Add New Menu Item */}
                 <form
                     onSubmit={handleCreateItem}
-                    className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-4"
+                    className="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs space-y-4"
                 >
                     <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <Plus className="w-4 h-4 text-orange-600" />
                         Add New Dish
                     </h2>
 
-                    <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="text-xs font-semibold text-slate-600">
                                 Category
@@ -458,7 +459,7 @@ export default function ManageMenuPage() {
                                 onChange={(e) =>
                                     setItemForm({ ...itemForm, category: e.target.value })
                                 }
-                                className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-orange-600"
+                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-orange-600"
                             >
                                 <option value="" disabled>
                                     Select category
@@ -483,7 +484,7 @@ export default function ManageMenuPage() {
                                 onChange={(e) =>
                                     setItemForm({ ...itemForm, name: e.target.value })
                                 }
-                                className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
 
@@ -501,7 +502,7 @@ export default function ManageMenuPage() {
                                 onChange={(e) =>
                                     setItemForm({ ...itemForm, price: e.target.value })
                                 }
-                                className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
 
@@ -520,7 +521,7 @@ export default function ManageMenuPage() {
                                         prep_time_minutes: e.target.value,
                                     })
                                 }
-                                className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
 
@@ -535,7 +536,7 @@ export default function ManageMenuPage() {
                                 onChange={(e) =>
                                     setItemForm({ ...itemForm, description: e.target.value })
                                 }
-                                className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
 
@@ -544,8 +545,8 @@ export default function ManageMenuPage() {
                             <label className="text-xs font-semibold text-slate-600">
                                 Dish Image (Optional)
                             </label>
-                            <div className="mt-1 flex items-center gap-3">
-                                <label className="cursor-pointer inline-flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 px-4 py-2.5 rounded-xl transition">
+                            <div className="mt-1 flex flex-wrap items-center gap-3">
+                                <label className="cursor-pointer inline-flex items-center gap-2 min-h-[42px] text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-dashed border-slate-300 px-4 py-2.5 rounded-xl transition">
                                     <ImagePlus className="w-4 h-4 text-orange-600" />
                                     {itemImage ? "Change Image" : "Upload Dish Photo"}
                                     <input
@@ -582,7 +583,7 @@ export default function ManageMenuPage() {
                     <button
                         type="submit"
                         disabled={creatingItem}
-                        className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition"
+                        className="w-full sm:w-auto min-h-[42px] bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition"
                     >
                         {creatingItem ? "Saving..." : "Save Dish to Menu"}
                     </button>
@@ -590,7 +591,7 @@ export default function ManageMenuPage() {
             </div>
 
             {/* Full Menu Items Table (Drag & Drop + Integer Position Box) */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-2xs space-y-4">
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-base font-bold text-slate-900">
                         All Menu Dishes ({items.length})
@@ -613,14 +614,14 @@ export default function ManageMenuPage() {
                                     onDragStart={() => setDraggingItemId(item.id)}
                                     onDragOver={(e) => e.preventDefault()}
                                     onDrop={() => handleItemDrop(item.id)}
-                                    className={`py-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl px-2 transition cursor-grab active:cursor-grabbing ${
+                                    className={`py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl px-2 transition cursor-grab active:cursor-grabbing ${
                                         draggingItemId === item.id
                                             ? "bg-orange-50/70 opacity-70"
                                             : "hover:bg-slate-50/60"
                                     }`}
                                 >
-                                    <div className="flex items-center gap-3">
-                                        <GripVertical className="w-4 h-4 text-slate-400 shrink-0" />
+                                    <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                                        <GripVertical className="w-4 h-4 text-slate-400 shrink-0 mt-1 sm:mt-0" />
 
                                         {/* Integer Position Box + Set Button */}
                                         <div className="flex items-center gap-1 shrink-0">
@@ -641,12 +642,12 @@ export default function ManageMenuPage() {
                                                         handleMoveItemToPosition(item.id);
                                                     }
                                                 }}
-                                                className="w-12 text-center text-xs font-bold text-slate-800 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-orange-600"
+                                                className="w-12 text-center text-base sm:text-xs font-bold text-slate-800 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-orange-600"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={() => handleMoveItemToPosition(item.id)}
-                                                className="px-2 py-1.5 rounded-lg bg-slate-100 hover:bg-orange-100 text-[11px] font-bold text-slate-600 hover:text-orange-700 transition"
+                                                className="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-slate-100 hover:bg-orange-100 text-[11px] font-bold text-slate-600 hover:text-orange-700 transition"
                                             >
                                                 Set
                                             </button>
@@ -665,9 +666,9 @@ export default function ManageMenuPage() {
                                             )}
                                         </div>
 
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="text-sm font-bold text-slate-900">
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                                <span className="text-sm font-bold text-slate-900 break-words">
                                                     {item.name}
                                                 </span>
                                                 <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">
@@ -691,10 +692,10 @@ export default function ManageMenuPage() {
                                         </div>
                                     </div>
 
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center justify-end gap-2 w-full lg:w-auto shrink-0">
                                         <button
                                             onClick={() => openEditModal(item)}
-                                            className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+                                            className="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
                                         >
                                             <Pencil className="w-3.5 h-3.5" />
                                             Edit
@@ -702,7 +703,7 @@ export default function ManageMenuPage() {
 
                                         <button
                                             onClick={() => handleToggleAvailability(item)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                                            className={`px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
                                                 item.is_available
                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                                     : "bg-rose-50 text-rose-700 border-rose-200"
@@ -723,7 +724,8 @@ export default function ManageMenuPage() {
 
                                         <button
                                             onClick={() => handleDeleteItem(item.id)}
-                                            className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                                            aria-label={`Delete ${item.name}`}
+                                            className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
@@ -737,10 +739,10 @@ export default function ManageMenuPage() {
 
             {/* Edit Dish Modal */}
             {editingItem && (
-                <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-                        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                            <div>
+                <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+                    <div className="bg-white w-full max-w-lg max-h-[90vh] flex flex-col rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+                        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                            <div className="min-w-0">
                                 <h3 className="text-base font-bold text-slate-900">
                                     Edit Dish
                                 </h3>
@@ -751,14 +753,15 @@ export default function ManageMenuPage() {
                             <button
                                 type="button"
                                 onClick={closeEditModal}
-                                className="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                aria-label="Close edit modal"
+                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0"
                             >
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveEdit} className="p-6 space-y-4">
-                            <div className="flex items-center gap-4">
+                        <form onSubmit={handleSaveEdit} className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+                            <div className="flex flex-wrap items-center gap-4">
                                 <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
                                     {editImagePreview ? (
                                         <img
@@ -770,8 +773,8 @@ export default function ManageMenuPage() {
                                         <ImagePlus className="w-5 h-5 text-slate-400" />
                                     )}
                                 </div>
-                                <div>
-                                    <label className="cursor-pointer inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
+                                <div className="min-w-0 flex-1">
+                                    <label className="cursor-pointer inline-flex items-center gap-2 min-h-[40px] text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3.5 py-2 rounded-xl transition">
                                         <ImagePlus className="w-3.5 h-3.5 text-orange-600" />
                                         Change Photo
                                         <input
@@ -787,7 +790,7 @@ export default function ManageMenuPage() {
                                 </div>
                             </div>
 
-                            <div className="grid sm:grid-cols-2 gap-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label className="text-xs font-semibold text-slate-600">
                                         Category
@@ -798,7 +801,7 @@ export default function ManageMenuPage() {
                                         onChange={(e) =>
                                             setEditForm({ ...editForm, category: e.target.value })
                                         }
-                                        className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-orange-600"
+                                        className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-orange-600"
                                     >
                                         {categories.map((c, idx) => (
                                             <option key={c.id} value={c.id}>
@@ -819,7 +822,7 @@ export default function ManageMenuPage() {
                                         onChange={(e) =>
                                             setEditForm({ ...editForm, name: e.target.value })
                                         }
-                                        className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                        className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                                     />
                                 </div>
 
@@ -836,7 +839,7 @@ export default function ManageMenuPage() {
                                         onChange={(e) =>
                                             setEditForm({ ...editForm, price: e.target.value })
                                         }
-                                        className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                        className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                                     />
                                 </div>
 
@@ -855,7 +858,7 @@ export default function ManageMenuPage() {
                                                 prep_time_minutes: e.target.value,
                                             })
                                         }
-                                        className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                        className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                                     />
                                 </div>
 
@@ -872,23 +875,23 @@ export default function ManageMenuPage() {
                                                 description: e.target.value,
                                             })
                                         }
-                                        className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                        className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                                     />
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-end gap-2 pt-2">
+                            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                                 <button
                                     type="button"
                                     onClick={closeEditModal}
-                                    className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
+                                    className="px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={savingEdit}
-                                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 transition"
+                                    className="px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 transition"
                                 >
                                     {savingEdit ? "Updating..." : "Save Changes"}
                                 </button>

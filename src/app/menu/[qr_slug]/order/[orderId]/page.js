@@ -174,23 +174,23 @@ export default function GuestOrderTrackerPage() {
     const totalAmount = parseFloat(order.payment?.total_amount || 0);
 
     return (
-        <div className="max-w-md mx-auto min-h-screen bg-[#FAF9F6] p-5 space-y-5">
+        <div className="max-w-md mx-auto min-h-screen bg-[#FAF9F6] p-4 sm:p-5 space-y-5">
             {/* Top Bar */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                     onClick={() => router.push(`/menu/${qr_slug}`)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 px-3.5 py-2 rounded-full hover:bg-stone-50"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 bg-white border border-stone-200 px-3.5 py-2 min-h-[40px] rounded-full hover:bg-stone-50"
                 >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back to Menu
                 </button>
-                <span className="text-xs font-bold bg-stone-900 text-white px-3.5 py-1.5 rounded-full">
+                <span className="text-xs font-bold bg-stone-900 text-white px-3.5 py-1.5 rounded-full shrink-0">
                     Table {order.table_number}
                 </span>
             </div>
 
             {/* Token & Live Status Hero Card */}
-            <div className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-sm text-center space-y-4">
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-stone-200/80 shadow-sm text-center space-y-4">
                 <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-500 bg-stone-100 px-3 py-1 rounded-full">
                     <Receipt className="w-3.5 h-3.5 text-orange-600" />
                     Order Token
@@ -275,7 +275,7 @@ export default function GuestOrderTrackerPage() {
                         ) : (
                             <button
                                 onClick={handleEnableAlert}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200/80 border border-stone-200 px-4 py-2 rounded-full transition"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-700 bg-stone-100 hover:bg-stone-200/80 border border-stone-200 px-4 py-2.5 min-h-[42px] rounded-full transition"
                             >
                                 <Bell className="w-3.5 h-3.5 text-orange-600" />
                                 Enable Pickup Alert
@@ -286,22 +286,22 @@ export default function GuestOrderTrackerPage() {
             </div>
 
             {/* Order Summary Receipt */}
-            <div className="bg-white rounded-3xl p-5 border border-stone-200/80 shadow-sm space-y-3.5">
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-stone-200/80 shadow-sm space-y-3.5">
                 <h2 className="text-sm font-bold text-stone-900">Items Ordered</h2>
                 <div className="divide-y divide-stone-100">
                     {order.items?.map((item) => (
-                        <div key={item.id} className="py-2.5 flex items-start justify-between gap-2">
-                            <div>
-                                <p className="text-xs font-semibold text-stone-800">
+                        <div key={item.id} className="py-2.5 flex items-start justify-between gap-3">
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-semibold text-stone-800 break-words">
                                     {item.quantity}× {item.menu_item_name}
                                 </p>
                                 {item.special_note && (
-                                    <p className="text-[11px] text-orange-600 mt-0.5">
+                                    <p className="text-[11px] text-orange-600 mt-0.5 break-words">
                                         Note: {item.special_note}
                                     </p>
                                 )}
                             </div>
-                            <span className="text-xs font-bold text-stone-700">
+                            <span className="text-xs font-bold text-stone-700 shrink-0">
                                 ৳ {parseFloat(item.subtotal).toFixed(0)}
                             </span>
                         </div>

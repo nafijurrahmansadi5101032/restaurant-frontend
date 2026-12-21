@@ -90,16 +90,16 @@ export default function PaymentSettingsPage() {
 
     if (loading) {
         return (
-            <div className="p-6 max-w-2xl mx-auto">
+            <div className="p-4 sm:p-6 max-w-2xl mx-auto">
                 <p className="text-xs text-slate-400">Loading payment settings...</p>
             </div>
         );
     }
 
     return (
-        <div className="p-6 max-w-2xl mx-auto space-y-6">
+        <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-5 sm:space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                     bKash Payment Settings
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -109,15 +109,15 @@ export default function PaymentSettingsPage() {
 
             <form
                 onSubmit={handleSave}
-                className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-2xs space-y-5"
+                className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-5"
             >
                 {/* Enable bKash Toggle */}
-                <div className="flex items-center justify-between bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center">
+                <div className="flex items-center justify-between gap-3 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center shrink-0">
                             <CreditCard className="w-5 h-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <p className="text-sm font-bold text-slate-900">
                                 Enable bKash Online Payment
                             </p>
@@ -133,24 +133,24 @@ export default function PaymentSettingsPage() {
                         onChange={(e) =>
                             setForm({ ...form, bkash_enabled: e.target.checked })
                         }
-                        className="w-5 h-5 accent-pink-600 cursor-pointer"
+                        className="w-5 h-5 accent-pink-600 cursor-pointer shrink-0"
                     />
                 </div>
 
                 {/* Sandbox Mode Toggle */}
-                <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <label className="flex items-start sm:items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input
                         type="checkbox"
                         checked={form.bkash_is_sandbox}
                         onChange={(e) =>
                             setForm({ ...form, bkash_is_sandbox: e.target.checked })
                         }
-                        className="w-4 h-4 accent-orange-600"
+                        className="w-4 h-4 accent-orange-600 shrink-0 mt-0.5 sm:mt-0"
                     />
-                    Use Sandbox Mode (uncheck for Live production payments)
+                    <span>Use Sandbox Mode (uncheck for Live production payments)</span>
                 </label>
 
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label className="text-xs font-semibold text-slate-600">
                             bKash App Key
@@ -162,7 +162,7 @@ export default function PaymentSettingsPage() {
                             onChange={(e) =>
                                 setForm({ ...form, bkash_app_key: e.target.value })
                             }
-                            className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
+                            className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
                         />
                     </div>
 
@@ -177,7 +177,7 @@ export default function PaymentSettingsPage() {
                             onChange={(e) =>
                                 setForm({ ...form, bkash_username: e.target.value })
                             }
-                            className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
+                            className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
                         />
                     </div>
 
@@ -196,7 +196,7 @@ export default function PaymentSettingsPage() {
                             onChange={(e) =>
                                 setForm({ ...form, bkash_app_secret: e.target.value })
                             }
-                            className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
+                            className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
                         />
                     </div>
 
@@ -215,7 +215,7 @@ export default function PaymentSettingsPage() {
                             onChange={(e) =>
                                 setForm({ ...form, bkash_password: e.target.value })
                             }
-                            className="mt-1 w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
+                            className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-pink-600"
                         />
                     </div>
                 </div>
@@ -243,7 +243,7 @@ export default function PaymentSettingsPage() {
                 <button
                     type="submit"
                     disabled={saving}
-                    className="w-full bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl transition"
+                    className="w-full min-h-[44px] bg-pink-600 hover:bg-pink-700 disabled:opacity-50 text-white font-bold text-xs py-3 rounded-xl transition"
                 >
                     {saving ? "Saving Settings..." : "Save Payment Settings"}
                 </button>

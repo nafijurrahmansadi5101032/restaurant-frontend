@@ -124,10 +124,10 @@ export default function ManageTablesPage() {
         subscription.max_tables > 0 && tables.length >= subscription.max_tables;
 
     return (
-        <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5 sm:space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                         Tables & Static QR Codes
                     </h1>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -135,18 +135,18 @@ export default function ManageTablesPage() {
                     </p>
                 </div>
 
-                <form onSubmit={handleAddTable} className="flex items-center gap-2">
+                <form onSubmit={handleAddTable} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
                     <input
                         type="text"
                         required
                         placeholder="Table No. (e.g. T-05)"
                         value={tableNumber}
                         onChange={(e) => setTableNumber(e.target.value)}
-                        className="text-xs bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                        className="w-full sm:w-48 text-base sm:text-xs bg-white px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                     />
                     <button
                         type="submit"
-                        className="bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition"
+                        className="min-h-[42px] bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition shrink-0"
                     >
                         <Plus className="w-4 h-4" />
                         Add Table
@@ -155,7 +155,7 @@ export default function ManageTablesPage() {
             </div>
 
             {/* Subscription Usage Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 sm:px-5 py-3.5 shadow-2xs">
                 <div>
                     <p className="text-xs font-bold text-slate-800">
                         Subscription Plan:{" "}
@@ -185,7 +185,7 @@ export default function ManageTablesPage() {
             </div>
 
             {/* Printable QR Cards Grid */}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
                 {tables.map((table) => {
                     const guestUrl = `${origin}/menu/${table.static_qr_slug}`;
                     const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
@@ -195,7 +195,7 @@ export default function ManageTablesPage() {
                     return (
                         <div
                             key={table.id}
-                            className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs flex flex-col items-center text-center space-y-4"
+                            className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs flex flex-col items-center text-center space-y-4"
                         >
                             <div className="w-full flex items-center justify-between">
                                 <span className="text-xs font-extrabold bg-slate-900 text-white px-3 py-1 rounded-full">
@@ -203,7 +203,8 @@ export default function ManageTablesPage() {
                                 </span>
                                 <button
                                     onClick={() => handleDeleteTable(table.id)}
-                                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
+                                    aria-label={`Delete Table ${table.table_number}`}
+                                    className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-rose-600 rounded-lg"
                                 >
                                     <Trash2 className="w-4 h-4" />
                                 </button>
@@ -218,9 +219,9 @@ export default function ManageTablesPage() {
                                 />
                             </div>
 
-                            <div className="space-y-1">
-                                <p className="text-[11px] font-mono text-slate-500 flex items-center justify-center gap-1">
-                                    <QrCode className="w-3 h-3 text-orange-600" />
+                            <div className="space-y-1 max-w-full">
+                                <p className="text-[11px] font-mono text-slate-500 flex items-center justify-center gap-1 break-all">
+                                    <QrCode className="w-3 h-3 text-orange-600 shrink-0" />
                                     Slug: {table.static_qr_slug}
                                 </p>
                             </div>
@@ -229,7 +230,7 @@ export default function ManageTablesPage() {
                             <div className="w-full grid grid-cols-2 gap-2 pt-1">
                                 <button
                                     onClick={() => copyMenuUrl(table.static_qr_slug)}
-                                    className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                                    className="py-2 px-3 min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition"
                                 >
                                     {copiedSlug === table.static_qr_slug ? (
                                         <>
@@ -248,7 +249,7 @@ export default function ManageTablesPage() {
                                     href={`/menu/${table.static_qr_slug}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+                                    className="py-2 px-3 min-h-[40px] rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center gap-1.5 transition"
                                 >
                                     <ExternalLink className="w-3.5 h-3.5" />
                                     Open Menu
@@ -261,13 +262,13 @@ export default function ManageTablesPage() {
 
             {/* Upgrade Limit Modal */}
             {showLimitModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
-                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-[2px]">
+                    <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 shadow-xl space-y-4">
                         <div className="flex items-start gap-3">
-                            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700">
+                            <div className="p-2.5 rounded-xl bg-amber-100 text-amber-700 shrink-0">
                                 <AlertTriangle className="w-5 h-5" />
                             </div>
-                            <div>
+                            <div className="min-w-0">
                                 <h3 className="text-base font-bold text-slate-900">
                                     {limitTitle}
                                 </h3>
@@ -281,7 +282,7 @@ export default function ManageTablesPage() {
                             <button
                                 type="button"
                                 onClick={() => setShowLimitModal(false)}
-                                className="rounded-xl bg-slate-900 hover:bg-slate-800 px-5 py-2 text-xs font-bold text-white transition"
+                                className="min-h-[40px] rounded-xl bg-slate-900 hover:bg-slate-800 px-5 py-2 text-xs font-bold text-white transition"
                             >
                                 Got it
                             </button>

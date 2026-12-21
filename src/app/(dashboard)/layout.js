@@ -10,12 +10,14 @@ import {
   ImageIcon,
   LayoutGrid,
   LogOut,
+  Menu,
   QrCode,
   ShieldAlert,
   Tag,
   Users,
   Utensils,
   UtensilsCrossed,
+  X,
 } from "lucide-react";
 import {
   apiFetch,
@@ -42,6 +44,7 @@ export default function DashboardLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState(null);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     const token = getAuthToken();
@@ -151,31 +154,87 @@ export default function DashboardLayout({ children }) {
     (requiredPermKey !== "__ADMIN_ONLY__" && Boolean(perms[requiredPermKey]));
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC]">
-      {/* Permanent Fixed Sidebar */}
-      <aside className="w-64 shrink-0 bg-slate-950 text-slate-200 flex flex-col justify-between sticky top-0 h-screen border-r border-slate-800">
-        <div className="p-5 space-y-6">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F8FAFC]">
+      {/* Mobile & Tablet Top Bar */}
+      <header className="lg:hidden sticky top-0 z-30 bg-slate-950 text-white px-4 py-3 flex items-center justify-between gap-3 border-b border-slate-800">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            aria-label="Open navigation menu"
+            className="p-2 -ml-2 rounded-xl text-slate-200 hover:text-white hover:bg-slate-900 min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 transition"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="w-8 h-8 rounded-lg bg-orange-600 text-white flex items-center justify-center overflow-hidden shrink-0">
+            {logoUrl ? (
+              <img
+                src={logoUrl}
+                alt={user.restaurant?.name || "Restaurant"}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <UtensilsCrossed className="w-4 h-4" />
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-white truncate">
+              {user.restaurant?.name || "TableFlow SaaS"}
+            </p>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-orange-400 truncate">
+              {user.role.replace("_", " ")}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Backdrop */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs lg:hidden"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+
+      {/* Responsive Sidebar (Drawer on mobile/tablet, Fixed on desktop) */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-slate-950 text-slate-200 flex flex-col justify-between h-screen border-r border-slate-800 transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
+          mobileNavOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="p-5 space-y-6 overflow-y-auto flex-1">
           {/* App & Restaurant Identity */}
-          <div className="flex items-center gap-3 pb-4 border-b border-slate-800/80">
-            <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center overflow-hidden shrink-0 shadow-md">
-              {logoUrl ? (
-                <img
-                  src={logoUrl}
-                  alt={user.restaurant?.name || "Restaurant"}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <UtensilsCrossed className="w-5 h-5" />
-              )}
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-800/80">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center overflow-hidden shrink-0 shadow-md">
+                {logoUrl ? (
+                  <img
+                    src={logoUrl}
+                    alt={user.restaurant?.name || "Restaurant"}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <UtensilsCrossed className="w-5 h-5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-white truncate">
+                  {user.restaurant?.name || "TableFlow SaaS"}
+                </p>
+                <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-orange-400">
+                  {user.role.replace("_", " ")}
+                </span>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">
-                {user.restaurant?.name || "TableFlow SaaS"}
-              </p>
-              <span className="inline-block text-[10px] font-semibold uppercase tracking-wider text-orange-400">
-                {user.role.replace("_", " ")}
-              </span>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation menu"
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 min-w-[36px] min-h-[36px] flex items-center justify-center shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
 
           {/* Navigation Links */}
@@ -192,7 +251,8 @@ export default function DashboardLayout({ children }) {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                    onClick={() => setMobileNavOpen(false)}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 min-h-[42px] rounded-xl text-xs font-semibold transition-all ${
                       isActive
                         ? "bg-orange-600 text-white shadow-sm"
                         : "text-slate-400 hover:text-white hover:bg-slate-900"
@@ -208,14 +268,14 @@ export default function DashboardLayout({ children }) {
         </div>
 
         {/* Bottom Staff Profile & Logout */}
-        <div className="p-4 border-t border-slate-800/80 space-y-3">
+        <div className="p-4 border-t border-slate-800/80 space-y-3 shrink-0">
           <div className="px-2">
             <p className="text-xs font-bold text-white truncate">{user.username}</p>
             <p className="text-[11px] text-slate-400 truncate">{user.email}</p>
           </div>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-rose-950/80 text-slate-300 hover:text-rose-300 border border-slate-800 transition"
+            className="w-full min-h-[40px] flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-rose-950/80 text-slate-300 hover:text-rose-300 border border-slate-800 transition"
           >
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
@@ -224,7 +284,7 @@ export default function DashboardLayout({ children }) {
       </aside>
 
       {/* Main Workspace Area */}
-      <div className="flex-1 min-w-0 overflow-y-auto">
+      <div className="flex-1 min-w-0 overflow-x-clip">
         {hasRouteAccess ? (
           children
         ) : (

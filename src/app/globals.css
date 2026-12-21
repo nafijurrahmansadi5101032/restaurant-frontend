@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+/* Prevent horizontal page overflow without breaking sticky positioning */
+html,
+body {
+    overflow-x: clip;
+}
+
+/* Hide scrollbars on horizontal pill strips while keeping touch scrolling */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
 /* Digital Menu Book Page Flip Animations */
 @keyframes pageFlipNext {
     0% {

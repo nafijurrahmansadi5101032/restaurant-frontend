@@ -101,14 +101,14 @@ export default function ManageBrandingPage() {
 
   if (loading) {
     return (
-      <div className="p-8 text-xs text-slate-400">Loading branding settings...</div>
+      <div className="p-4 sm:p-8 text-xs text-slate-400">Loading branding settings...</div>
     );
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5 sm:space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
           Branding & Settings
         </h1>
         <p className="text-xs text-slate-500 mt-1">
@@ -129,14 +129,14 @@ export default function ManageBrandingPage() {
 
       <form
         onSubmit={handleSave}
-        className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6"
+        className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm space-y-6"
       >
         {/* Banner Preview */}
         <div className="space-y-2">
           <label className="text-xs font-bold text-slate-700">
             Cover Banner
           </label>
-          <div className="relative h-40 w-full rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
+          <div className="relative h-36 sm:h-40 w-full rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center">
             {bannerPreview ? (
               <img
                 src={bannerPreview}
@@ -154,12 +154,12 @@ export default function ManageBrandingPage() {
             type="file"
             accept="image/*"
             onChange={(e) => handleFileSelect(e, "banner")}
-            className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800"
+            className="w-full max-w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white hover:file:bg-slate-800"
           />
         </div>
 
         {/* Logo Preview */}
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
             {logoPreview ? (
               <img
@@ -171,7 +171,7 @@ export default function ManageBrandingPage() {
               <UtensilsCrossed className="w-7 h-7 text-slate-400" />
             )}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0 flex-1">
             <label className="block text-xs font-bold text-slate-700">
               Restaurant Logo
             </label>
@@ -179,7 +179,7 @@ export default function ManageBrandingPage() {
               type="file"
               accept="image/*"
               onChange={(e) => handleFileSelect(e, "logo")}
-              className="text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-700"
+              className="w-full max-w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-orange-600 file:text-white hover:file:bg-orange-700"
             />
           </div>
         </div>
@@ -195,7 +195,7 @@ export default function ManageBrandingPage() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-orange-500"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-xs focus:outline-none focus:border-orange-500"
             />
           </div>
 
@@ -206,7 +206,7 @@ export default function ManageBrandingPage() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               placeholder="e.g. Dhanmondi 27, Dhaka"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-orange-500"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-xs focus:outline-none focus:border-orange-500"
             />
           </div>
         </div>
@@ -214,7 +214,7 @@ export default function ManageBrandingPage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-bold transition"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-bold transition"
         >
           <Save className="w-4 h-4" />
           {saving ? "Saving..." : "Save Branding"}

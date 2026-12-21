@@ -177,9 +177,9 @@ export default function ManageStaffPage() {
     }
 
     return (
-        <div className="p-6 max-w-6xl mx-auto space-y-6">
+        <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5 sm:space-y-6">
             <div>
-                <h1 className="text-2xl font-bold text-slate-900">
+                <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                     Staff & Dynamic Role Access
                 </h1>
                 <p className="text-xs text-slate-500 mt-0.5">
@@ -190,7 +190,7 @@ export default function ManageStaffPage() {
             {/* Add Staff Form */}
             <form
                 onSubmit={handleAddStaff}
-                className="bg-white p-5 rounded-2xl border border-slate-200 grid sm:grid-cols-2 lg:grid-cols-5 gap-3"
+                className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"
             >
                 <input
                     type="text"
@@ -198,14 +198,14 @@ export default function ManageStaffPage() {
                     placeholder="Username"
                     value={form.username}
                     onChange={(e) => setForm({ ...form, username: e.target.value })}
-                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200"
+                    className="text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-200"
                 />
                 <input
                     type="email"
                     placeholder="Email (optional)"
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
-                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200"
+                    className="text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-200"
                 />
                 <input
                     type="password"
@@ -213,12 +213,12 @@ export default function ManageStaffPage() {
                     placeholder="Password"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200"
+                    className="text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-200"
                 />
                 <select
                     value={form.role}
                     onChange={(e) => setForm({ ...form, role: e.target.value })}
-                    className="text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
+                    className="text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-200 bg-white"
                 >
                     <option value="MANAGER">Manager</option>
                     <option value="CASHIER">Cashier</option>
@@ -227,7 +227,7 @@ export default function ManageStaffPage() {
                 </select>
                 <button
                     type="submit"
-                    className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5"
+                    className="sm:col-span-2 lg:col-span-1 min-h-[42px] bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5"
                 >
                     <Plus className="w-4 h-4" />
                     Add Staff
@@ -239,16 +239,16 @@ export default function ManageStaffPage() {
                 <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                         <tr>
-                            <th className="p-4">Username</th>
-                            <th className="p-4">Role</th>
-                            <th className="p-4">Status</th>
-                            <th className="p-4 text-right">Actions</th>
+                            <th className="p-3 sm:p-4">Username</th>
+                            <th className="p-3 sm:p-4">Role</th>
+                            <th className="p-3 sm:p-4">Status</th>
+                            <th className="p-3 sm:p-4 text-right">Actions</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                         {staff.map((member) => (
                             <tr key={member.id} className="hover:bg-slate-50/70">
-                                <td className="p-4 font-bold text-slate-900">
+                                <td className="p-3 sm:p-4 font-bold text-slate-900">
                                     {member.username}
                                     {member.email && (
                                         <span className="block font-normal text-slate-400">
@@ -256,12 +256,12 @@ export default function ManageStaffPage() {
                                         </span>
                                     )}
                                 </td>
-                                <td className="p-4">
+                                <td className="p-3 sm:p-4 whitespace-nowrap">
                                     <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold text-[11px]">
                                         {member.role}
                                     </span>
                                 </td>
-                                <td className="p-4">
+                                <td className="p-3 sm:p-4 whitespace-nowrap">
                                     <span
                                         className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
                                             member.is_active
@@ -272,22 +272,25 @@ export default function ManageStaffPage() {
                                         {member.is_active ? "Active" : "Inactive"}
                                     </span>
                                 </td>
-                                <td className="p-4 text-right space-x-2">
-                                    {member.role !== "RESTAURANT_ADMIN" && (
+                                <td className="p-3 sm:p-4 text-right whitespace-nowrap">
+                                    <div className="inline-flex items-center gap-2">
+                                        {member.role !== "RESTAURANT_ADMIN" && (
+                                            <button
+                                                onClick={() => openPermissionModal(member)}
+                                                className="inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold"
+                                            >
+                                                <Shield className="w-3.5 h-3.5" />
+                                                Permissions
+                                            </button>
+                                        )}
                                         <button
-                                            onClick={() => openPermissionModal(member)}
-                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold"
+                                            onClick={() => handleDeleteStaff(member.id)}
+                                            aria-label={`Remove ${member.username}`}
+                                            className="inline-flex items-center justify-center p-2 min-w-[36px] min-h-[36px] text-slate-400 hover:text-rose-600 rounded-lg"
                                         >
-                                            <Shield className="w-3.5 h-3.5" />
-                                            Permissions
+                                            <Trash2 className="w-4 h-4" />
                                         </button>
-                                    )}
-                                    <button
-                                        onClick={() => handleDeleteStaff(member.id)}
-                                        className="inline-flex items-center p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"
-                                    >
-                                        <Trash2 className="w-4 h-4" />
-                                    </button>
+                                    </div>
                                 </td>
                             </tr>
                         ))}
@@ -297,11 +300,11 @@ export default function ManageStaffPage() {
 
             {/* Dual-Listbox Permission Transfer Modal */}
             {selectedMember && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]">
-                    <div className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl space-y-5">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h3 className="text-base font-bold text-slate-900">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-[2px]">
+                    <div className="w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden rounded-2xl bg-white p-4 sm:p-6 shadow-xl space-y-4 sm:space-y-5">
+                        <div className="flex items-start justify-between gap-3 shrink-0">
+                            <div className="min-w-0">
+                                <h3 className="text-base font-bold text-slate-900 break-words">
                                     Assign Permissions: {selectedMember.username}
                                 </h3>
                                 <p className="text-[11px] text-slate-500">
@@ -311,19 +314,20 @@ export default function ManageStaffPage() {
                             </div>
                             <button
                                 onClick={() => setSelectedMember(null)}
-                                className="p-1 text-slate-400 hover:text-slate-700"
+                                aria-label="Close permissions modal"
+                                className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-slate-400 hover:text-slate-700 shrink-0"
                             >
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
 
                         {/* Two Boxes + Center Arrows */}
-                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-4 items-center overflow-y-auto flex-1 pr-0.5">
                             {/* Left Box: Available Permissions */}
                             <div
                                 onDragOver={(e) => e.preventDefault()}
                                 onDrop={() => handleDrop("available")}
-                                className="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden flex flex-col h-72"
+                                className="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden flex flex-col h-52 md:h-72"
                             >
                                 <div className="px-3.5 py-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between">
                                     <span className="text-xs font-bold text-slate-700">
@@ -378,18 +382,20 @@ export default function ManageStaffPage() {
                                     onClick={() => moveToAssigned()}
                                     disabled={selectedAvailable.length === 0}
                                     title="Assign selected"
-                                    className="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-orange-600 disabled:opacity-30 disabled:hover:bg-slate-900 transition shadow-xs"
+                                    aria-label="Assign selected permissions"
+                                    className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-orange-600 disabled:opacity-30 disabled:hover:bg-slate-900 transition shadow-xs"
                                 >
-                                    <ArrowRight className="w-4 h-4" />
+                                    <ArrowRight className="w-4 h-4 rotate-90 md:rotate-0" />
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => moveToAvailable()}
                                     disabled={selectedAssigned.length === 0}
                                     title="Remove selected"
-                                    className="p-2.5 rounded-xl bg-slate-900 text-white hover:bg-orange-600 disabled:opacity-30 disabled:hover:bg-slate-900 transition shadow-xs"
+                                    aria-label="Remove selected permissions"
+                                    className="p-2.5 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-900 text-white hover:bg-orange-600 disabled:opacity-30 disabled:hover:bg-slate-900 transition shadow-xs"
                                 >
-                                    <ArrowLeft className="w-4 h-4" />
+                                    <ArrowLeft className="w-4 h-4 rotate-90 md:rotate-0" />
                                 </button>
                             </div>
 
@@ -397,7 +403,7 @@ export default function ManageStaffPage() {
                             <div
                                 onDragOver={(e) => e.preventDefault()}
                                 onDrop={() => handleDrop("assigned")}
-                                className="rounded-xl border border-emerald-200 bg-emerald-50/30 overflow-hidden flex flex-col h-72"
+                                className="rounded-xl border border-emerald-200 bg-emerald-50/30 overflow-hidden flex flex-col h-52 md:h-72"
                             >
                                 <div className="px-3.5 py-2.5 bg-emerald-100/70 border-b border-emerald-200 flex items-center justify-between">
                                     <span className="text-xs font-bold text-emerald-900">
@@ -447,11 +453,11 @@ export default function ManageStaffPage() {
                         </div>
 
                         {/* Footer Actions */}
-                        <div className="flex justify-end gap-2 pt-2">
+                        <div className="flex flex-wrap justify-end gap-2 pt-2 shrink-0">
                             <button
                                 type="button"
                                 onClick={() => setSelectedMember(null)}
-                                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                                className="px-4 py-2 min-h-[42px] rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
                             >
                                 Cancel
                             </button>
@@ -459,7 +465,7 @@ export default function ManageStaffPage() {
                                 type="button"
                                 onClick={savePermissions}
                                 disabled={savingPerms}
-                                className="px-5 py-2 rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50"
+                                className="px-5 py-2 min-h-[42px] rounded-xl text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white disabled:opacity-50"
                             >
                                 {savingPerms ? "Saving..." : "Save Permissions"}
                             </button>

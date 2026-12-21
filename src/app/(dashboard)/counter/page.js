@@ -303,11 +303,11 @@ export default function CounterDashboardPage() {
     }, [orders, orderFilter]);
 
     return (
-        <div className="p-6 max-w-[1600px] mx-auto space-y-6">
+        <div className="p-4 sm:p-6 max-w-[1600px] mx-auto space-y-5 sm:space-y-6">
             {/* Top Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+                <div className="min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
                         Counter & Live Floor Monitor
                     </h1>
                     <p className="text-xs text-slate-500 mt-0.5">
@@ -317,7 +317,7 @@ export default function CounterDashboardPage() {
 
                 <button
                     onClick={() => loadDashboardData(true)}
-                    className="inline-flex items-center gap-2 text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl shadow-2xs transition"
+                    className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl shadow-2xs transition shrink-0"
                 >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                     Sync Live Feed
@@ -325,10 +325,10 @@ export default function CounterDashboardPage() {
             </div>
 
             {/* Split Screen Workspace */}
-            <div className="grid lg:grid-cols-12 gap-6 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
                 {/* LEFT COLUMN (7 cols): Live Table CCTV Grid */}
-                <section className="lg:col-span-7 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
-                    <div className="flex items-center justify-between">
+                <section className="lg:col-span-7 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-base font-bold text-slate-900">
                             Live Table Floor ({tables.length})
                         </h2>
@@ -337,7 +337,7 @@ export default function CounterDashboardPage() {
                         </span>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-3 gap-3.5">
                         {tables.map((table) => {
                             const style =
                                 TABLE_STATUS_STYLES[table.live_status] ||
@@ -373,7 +373,7 @@ export default function CounterDashboardPage() {
                                                     handleTableStatusChange(table.id, "AVAILABLE")
                                                 }
                                                 disabled={busyId === `table-${table.id}`}
-                                                className="w-full py-1.5 px-2.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 font-bold text-[11px] shadow-2xs transition"
+                                                className="w-full min-h-[38px] py-1.5 px-2.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 font-bold text-[11px] shadow-2xs transition"
                                             >
                                                 Mark Available
                                             </button>
@@ -389,7 +389,7 @@ export default function CounterDashboardPage() {
                                                     handleTableStatusChange(table.id, "NEEDS_CLEANING")
                                                 }
                                                 disabled={busyId === `table-${table.id}`}
-                                                className="py-1.5 px-2.5 rounded-xl bg-rose-600 text-white font-bold text-[11px] hover:bg-rose-700 transition shrink-0"
+                                                className="min-h-[38px] py-1.5 px-3 rounded-xl bg-rose-600 text-white font-bold text-[11px] hover:bg-rose-700 transition shrink-0"
                                             >
                                                 Clean
                                             </button>
@@ -402,7 +402,7 @@ export default function CounterDashboardPage() {
                 </section>
 
                 {/* RIGHT COLUMN (5 cols): Active Order Queue */}
-                <section className="lg:col-span-5 bg-white rounded-3xl p-5 border border-slate-200/80 shadow-2xs space-y-4">
+                <section className="lg:col-span-5 bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-2xs space-y-4">
                     <div className="flex items-center justify-between">
                         <h2 className="text-base font-bold text-slate-900">
                             Counter Order Queue
@@ -420,7 +420,7 @@ export default function CounterDashboardPage() {
                             <button
                                 key={tab.key}
                                 onClick={() => setOrderFilter(tab.key)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${orderFilter === tab.key
+                                className={`px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold whitespace-nowrap transition shrink-0 ${orderFilter === tab.key
                                         ? "bg-slate-900 text-white"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                                     }`}
@@ -431,7 +431,7 @@ export default function CounterDashboardPage() {
                     </div>
 
                     {/* Order Cards */}
-                    <div className="space-y-3.5 max-h-[75vh] overflow-y-auto pr-1">
+                    <div className="space-y-3.5 lg:max-h-[75vh] lg:overflow-y-auto lg:pr-1">
                         {filteredOrders.length === 0 ? (
                             <div className="py-12 text-center text-xs text-slate-400">
                                 No orders in this queue right now.
@@ -520,7 +520,7 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     onClick={() => handleConfirmCash(order.id)}
                                                     disabled={busyId === `order-${order.id}`}
-                                                    className="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition"
+                                                    className="flex-1 min-h-[42px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition"
                                                 >
                                                     <Wallet className="w-3.5 h-3.5" />
                                                     Confirm Cash & Start
@@ -531,7 +531,7 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     onClick={() => handleMarkKotPrinted(order.id)}
                                                     disabled={busyId === `kot-${order.id}`}
-                                                    className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center gap-1.5 transition"
+                                                    className="min-h-[40px] bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
                                                 >
                                                     <Printer className="w-3.5 h-3.5" />
                                                     Print KOT
@@ -541,7 +541,7 @@ export default function CounterDashboardPage() {
                                             {!isCashPending && canRefundCash && (
                                                 <button
                                                     onClick={() => openAdjustModal(order)}
-                                                    className="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center gap-1.5 transition"
+                                                    className="min-h-[40px] bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
                                                 >
                                                     <ArrowLeftRight className="w-3.5 h-3.5" />
                                                     Adjust / Refund
@@ -552,7 +552,7 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     onClick={() => handleCallPickup(order.id)}
                                                     disabled={busyId === `call-${order.id}`}
-                                                    className="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                                                    className="min-h-[40px] bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
                                                 >
                                                     <BellRing className="w-3.5 h-3.5" />
                                                     {isReady ? "Call Again" : "Call Pickup"}
@@ -563,7 +563,7 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     onClick={() => handleMarkServed(order.id)}
                                                     disabled={busyId === `serve-${order.id}`}
-                                                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                                                    className="flex-1 min-h-[42px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition whitespace-nowrap"
                                                 >
                                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                                     Mark Served
@@ -580,10 +580,10 @@ export default function CounterDashboardPage() {
 
             {/* Order Adjustment & Cash Refund Modal */}
             {adjustOrder && (
-                <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+                <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
                     <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-                        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                            <div>
+                        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 shrink-0">
+                            <div className="min-w-0">
                                 <h3 className="text-base font-bold text-slate-900">
                                     Adjust Order {formatOrderToken(adjustOrder.order_token)}
                                 </h3>
@@ -593,7 +593,8 @@ export default function CounterDashboardPage() {
                             </div>
                             <button
                                 onClick={() => setAdjustOrder(null)}
-                                className="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                aria-label="Close adjustment modal"
+                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -601,7 +602,7 @@ export default function CounterDashboardPage() {
 
                         <form
                             onSubmit={submitOrderAdjustment}
-                            className="p-6 overflow-y-auto space-y-5"
+                            className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1"
                         >
                             {/* Available Menu Picker */}
                             <div className="space-y-2 max-h-60 overflow-y-auto pr-1 divide-y divide-slate-100">
@@ -616,18 +617,19 @@ export default function CounterDashboardPage() {
                                             key={m.id}
                                             className="py-2.5 flex items-center justify-between gap-2"
                                         >
-                                            <div>
-                                                <p className="text-xs font-bold text-slate-900">{m.name}</p>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-xs font-bold text-slate-900 break-words">{m.name}</p>
                                                 <p className="text-[11px] text-slate-500">
                                                     ৳ {parseFloat(m.price).toFixed(0)}
                                                 </p>
                                             </div>
 
-                                            <div className="flex items-center gap-2 bg-slate-100 rounded-xl px-2 py-1">
+                                            <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl px-1.5 py-1 shrink-0">
                                                 <button
                                                     type="button"
                                                     onClick={() => updateAdjustQty(m, -1)}
-                                                    className="p-1 text-slate-600 hover:text-orange-600"
+                                                    aria-label="Decrease quantity"
+                                                    className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-600 hover:text-orange-600"
                                                 >
                                                     <Minus className="w-3.5 h-3.5" />
                                                 </button>
@@ -637,7 +639,8 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => updateAdjustQty(m, 1)}
-                                                    className="p-1 text-slate-600 hover:text-orange-600"
+                                                    aria-label="Increase quantity"
+                                                    className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-600 hover:text-orange-600"
                                                 >
                                                     <Plus className="w-3.5 h-3.5" />
                                                 </button>
@@ -691,7 +694,7 @@ export default function CounterDashboardPage() {
                             <button
                                 type="submit"
                                 disabled={adjustSubmitting}
-                                className={`w-full disabled:opacity-50 text-white font-bold text-xs py-3.5 rounded-2xl flex items-center justify-center gap-2 transition ${
+                                className={`w-full min-h-[44px] disabled:opacity-50 text-white font-bold text-xs py-3.5 rounded-2xl flex items-center justify-center gap-2 transition ${
                                     adjustItems.length === 0
                                         ? "bg-rose-600 hover:bg-rose-700"
                                         : "bg-slate-900 hover:bg-slate-800"
