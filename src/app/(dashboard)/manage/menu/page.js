@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+    AlertTriangle,
     Clock,
     FolderPlus,
     GripVertical,
@@ -12,13 +13,25 @@ import {
     Plus,
     Trash2,
     X,
+    XCircle,
 } from "lucide-react";
 import { apiFetch, resolveMediaUrl } from "@/lib/api";
+import { compressImageToWebP } from "@/lib/imageCompressor";
+
+function getLowestVariantPrice(rows) {
+    const validPrices = rows
+        .filter((r) => (r.name || "").trim() && r.price !== "" && r.price !== null)
+        .map((r) => parseFloat(r.price))
+        .filter((p) => !isNaN(p) && p > 0);
+    if (validPrices.length === 0) return null;
+    return Math.min(...validPrices);
+}
 
 export default function ManageMenuPage() {
     const [categories, setCategories] = useState([]);
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
     // Category Form State (no manual order input)
     const [catName, setCatName] = useState("");
@@ -36,6 +49,8 @@ export default function ManageMenuPage() {
         price: "",
         prep_time_minutes: 15,
     });
+    const [newVariants, setNewVariants] = useState([]);
+    const [newAddons, setNewAddons] = useState([]);
     const [itemImage, setItemImage] = useState(null);
     const [itemImagePreview, setItemImagePreview] = useState(null);
     const [creatingItem, setCreatingItem] = useState(false);
@@ -49,12 +64,26 @@ export default function ManageMenuPage() {
         price: "",
         prep_time_minutes: 15,
     });
+    const [editVariants, setEditVariants] = useState([]);
+    const [editAddons, setEditAddons] = useState([]);
     const [editImage, setEditImage] = useState(null);
     const [editImagePreview, setEditImagePreview] = useState(null);
     const [savingEdit, setSavingEdit] = useState(false);
 
+    // Custom Centered Popup Modals (Replaces browser alert/confirm)
+    const [confirmModal, setConfirmModal] = useState(null);
+    const [popupNotice, setPopupNotice] = useState(null);
+
+    const newLowestVariantPrice = getLowestVariantPrice(newVariants);
+    const editLowestVariantPrice = getLowestVariantPrice(editVariants);
+
+    function showPopupError(message, title = "Action Failed") {
+        setPopupNotice({ title, message: message || "Something went wrong." });
+    }
+
     async function loadMenuManagement() {
         setLoading(true);
+        setLoadError("");
         try {
             const [catRes, itemRes] = await Promise.all([
                 apiFetch("/manage/categories/", { auth: true }),
@@ -76,11 +105,19 @@ export default function ManageMenuPage() {
             });
             setPositionInputs(posMap);
 
-            if (sortedCats.length > 0 && !itemForm.category) {
-                setItemForm((prev) => ({ ...prev, category: sortedCats[0].id }));
-            }
+            setItemForm((prev) => {
+                const stillExists = sortedCats.some(
+                    (c) => String(c.id) === String(prev.category)
+                );
+                if (stillExists) return prev;
+                return {
+                    ...prev,
+                    category: sortedCats.length > 0 ? sortedCats[0].id : "",
+                };
+            });
         } catch (err) {
             console.error(err);
+            setLoadError(err?.message || "Failed to load menu and categories.");
         } finally {
             setLoading(false);
         }
@@ -89,6 +126,58 @@ export default function ManageMenuPage() {
     useEffect(() => {
         loadMenuManagement();
     }, []);
+
+    // Revoke any active blob preview URLs on unmount
+    useEffect(() => {
+        return () => {
+            if (itemImagePreview?.startsWith("blob:")) {
+                URL.revokeObjectURL(itemImagePreview);
+            }
+        };
+    }, [itemImagePreview]);
+
+    useEffect(() => {
+        return () => {
+            if (editImagePreview?.startsWith("blob:")) {
+                URL.revokeObjectURL(editImagePreview);
+            }
+        };
+    }, [editImagePreview]);
+
+    // --- Helper builders for Variants & Add-ons ---
+    function createOptionUid() {
+        return `opt-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function addRow(setter) {
+        setter((prev) => [
+            ...prev,
+            { _uid: createOptionUid(), name: "", price: "", is_available: true },
+        ]);
+    }
+
+    function updateRow(setter, index, field, value) {
+        setter((prev) =>
+            prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row))
+        );
+    }
+
+    function removeRow(setter, index) {
+        setter((prev) => prev.filter((_, idx) => idx !== index));
+    }
+
+    function cleanOptionRows(rows) {
+        return rows
+            .map((r, idx) => ({
+                ...(r.id ? { id: r.id } : {}),
+                name: (r.name || "").trim(),
+                price: r.price,
+                ...(r.discount_price !== undefined ? { discount_price: r.discount_price } : {}),
+                is_available: r.is_available !== false,
+                display_order: idx + 1,
+            }))
+            .filter((r) => r.name && r.price !== "" && r.price !== null);
+    }
 
     // --- Category Auto-Order & Drag-and-Drop ---
     async function handleCreateCategory(e) {
@@ -103,7 +192,7 @@ export default function ManageMenuPage() {
             setCatName("");
             await loadMenuManagement();
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         }
     }
 
@@ -120,7 +209,7 @@ export default function ManageMenuPage() {
                 body: { ordered_ids: reindexed.map((c) => c.id) },
             });
         } catch (err) {
-            alert(err.message || "Failed to save category order.");
+            showPopupError(err.message || "Failed to save category order.");
             await loadMenuManagement();
         }
     }
@@ -141,17 +230,24 @@ export default function ManageMenuPage() {
         saveCategoryOrder(updated);
     }
 
-    async function handleDeleteCategory(id) {
-        if (!confirm("Delete this category and its associated items?")) return;
-        try {
-            await apiFetch(`/manage/categories/${id}/`, {
-                method: "DELETE",
-                auth: true,
-            });
-            await loadMenuManagement();
-        } catch (err) {
-            alert(err.message);
-        }
+    function handleDeleteCategory(id, name) {
+        setConfirmModal({
+            title: "Delete Category?",
+            message: `Delete "${name}" and its associated items?`,
+            confirmLabel: "Yes, Delete",
+            onConfirm: async () => {
+                setConfirmModal(null);
+                try {
+                    await apiFetch(`/manage/categories/${id}/`, {
+                        method: "DELETE",
+                        auth: true,
+                    });
+                    await loadMenuManagement();
+                } catch (err) {
+                    showPopupError(err.message);
+                }
+            },
+        });
     }
 
     // --- Menu Item Drag-and-Drop & Integer Position Move ---
@@ -174,7 +270,7 @@ export default function ManageMenuPage() {
                 body: { ordered_ids: reindexed.map((i) => i.id) },
             });
         } catch (err) {
-            alert(err.message || "Failed to save dish order.");
+            showPopupError(err.message || "Failed to save dish order.");
             await loadMenuManagement();
         }
     }
@@ -211,18 +307,32 @@ export default function ManageMenuPage() {
     }
 
     // --- Image Handlers ---
-    function handleNewImageChange(e) {
-        const file = e.target.files?.[0];
+    async function handleNewImageChange(e) {
+        const input = e.target;
+        const file = input.files?.[0];
         if (!file) return;
-        setItemImage(file);
-        setItemImagePreview(URL.createObjectURL(file));
+        try {
+            const compressed = await compressImageToWebP(file);
+            setItemImage(compressed);
+            setItemImagePreview(URL.createObjectURL(compressed));
+        } catch (err) {
+            input.value = "";
+            showPopupError(err.message || "Invalid image file.", "Image Upload Error");
+        }
     }
 
-    function handleEditImageChange(e) {
-        const file = e.target.files?.[0];
+    async function handleEditImageChange(e) {
+        const input = e.target;
+        const file = input.files?.[0];
         if (!file) return;
-        setEditImage(file);
-        setEditImagePreview(URL.createObjectURL(file));
+        try {
+            const compressed = await compressImageToWebP(file);
+            setEditImage(compressed);
+            setEditImagePreview(URL.createObjectURL(compressed));
+        } catch (err) {
+            input.value = "";
+            showPopupError(err.message || "Invalid image file.", "Image Upload Error");
+        }
     }
 
     function openEditModal(item) {
@@ -234,6 +344,25 @@ export default function ManageMenuPage() {
             price: item.price || "",
             prep_time_minutes: item.prep_time_minutes || 15,
         });
+        setEditVariants(
+            (item.variants || []).map((v) => ({
+                id: v.id,
+                _uid: `var-${v.id}`,
+                name: v.name || "",
+                price: String(v.price ?? ""),
+                discount_price: v.discount_price ?? null,
+                is_available: v.is_available !== false,
+            }))
+        );
+        setEditAddons(
+            (item.addons || []).map((a) => ({
+                id: a.id,
+                _uid: `add-${a.id}`,
+                name: a.name || "",
+                price: String(a.price ?? ""),
+                is_available: a.is_available !== false,
+            }))
+        );
         setEditImage(null);
         setEditImagePreview(item.image ? resolveMediaUrl(item.image) : null);
     }
@@ -242,11 +371,18 @@ export default function ManageMenuPage() {
         setEditingItem(null);
         setEditImage(null);
         setEditImagePreview(null);
+        setEditVariants([]);
+        setEditAddons([]);
     }
 
     async function handleCreateItem(e) {
         e.preventDefault();
-        if (!itemForm.category || !itemForm.name.trim() || !itemForm.price) return;
+        const effectivePrice =
+            newLowestVariantPrice !== null
+                ? newLowestVariantPrice.toFixed(2)
+                : itemForm.price;
+
+        if (!itemForm.category || !itemForm.name.trim() || !effectivePrice) return;
 
         setCreatingItem(true);
         try {
@@ -254,12 +390,20 @@ export default function ManageMenuPage() {
             formData.append("category", Number(itemForm.category));
             formData.append("name", itemForm.name.trim());
             formData.append("description", itemForm.description.trim());
-            formData.append("price", itemForm.price);
+            formData.append("price", effectivePrice);
             formData.append(
                 "prep_time_minutes",
                 Number(itemForm.prep_time_minutes) || 15
             );
             formData.append("is_available", "true");
+            const cleanedVars = cleanOptionRows(newVariants);
+            const cleanedAdds = cleanOptionRows(newAddons);
+            if (cleanedVars.length > 0) {
+                formData.append("variants", JSON.stringify(cleanedVars));
+            }
+            if (cleanedAdds.length > 0) {
+                formData.append("addons", JSON.stringify(cleanedAdds));
+            }
             if (itemImage) {
                 formData.append("image", itemImage);
             }
@@ -277,11 +421,13 @@ export default function ManageMenuPage() {
                 price: "",
                 prep_time_minutes: 15,
             }));
+            setNewVariants([]);
+            setNewAddons([]);
             setItemImage(null);
             setItemImagePreview(null);
             await loadMenuManagement();
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setCreatingItem(false);
         }
@@ -291,16 +437,31 @@ export default function ManageMenuPage() {
         e.preventDefault();
         if (!editingItem) return;
 
+        const effectivePrice =
+            editLowestVariantPrice !== null
+                ? editLowestVariantPrice.toFixed(2)
+                : editForm.price;
+
+        if (!effectivePrice) return;
+
         setSavingEdit(true);
         try {
             const formData = new FormData();
             formData.append("category", Number(editForm.category));
             formData.append("name", editForm.name.trim());
             formData.append("description", editForm.description.trim());
-            formData.append("price", editForm.price);
+            formData.append("price", effectivePrice);
             formData.append(
                 "prep_time_minutes",
                 Number(editForm.prep_time_minutes) || 15
+            );
+            formData.append(
+                "variants",
+                JSON.stringify(cleanOptionRows(editVariants))
+            );
+            formData.append(
+                "addons",
+                JSON.stringify(cleanOptionRows(editAddons))
             );
             if (editImage) {
                 formData.append("image", editImage);
@@ -315,7 +476,7 @@ export default function ManageMenuPage() {
             closeEditModal();
             await loadMenuManagement();
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setSavingEdit(false);
         }
@@ -337,21 +498,86 @@ export default function ManageMenuPage() {
                 )
             );
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         }
     }
 
-    async function handleDeleteItem(id) {
-        if (!confirm("Remove this dish from the menu?")) return;
-        try {
-            await apiFetch(`/manage/menu-items/${id}/`, {
-                method: "DELETE",
-                auth: true,
-            });
-            await loadMenuManagement();
-        } catch (err) {
-            alert(err.message);
-        }
+    function handleDeleteItem(id, name) {
+        setConfirmModal({
+            title: "Remove Dish?",
+            message: `Remove "${name}" from the menu?`,
+            confirmLabel: "Yes, Remove",
+            onConfirm: async () => {
+                setConfirmModal(null);
+                try {
+                    await apiFetch(`/manage/menu-items/${id}/`, {
+                        method: "DELETE",
+                        auth: true,
+                    });
+                    await loadMenuManagement();
+                } catch (err) {
+                    showPopupError(err.message);
+                }
+            },
+        });
+    }
+
+    function renderOptionEditor(title, subtitle, rows, setter, namePlaceholder, pricePlaceholder) {
+        return (
+            <div className="sm:col-span-2 bg-slate-50 rounded-2xl p-3.5 border border-slate-200/80 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                    <div>
+                        <p className="text-xs font-bold text-slate-800">{title}</p>
+                        <p className="text-[11px] text-slate-500">{subtitle}</p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => addRow(setter)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-orange-400 hover:text-orange-600 text-[11px] font-bold text-slate-700 transition cursor-pointer"
+                    >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add
+                    </button>
+                </div>
+
+                {rows.length > 0 && (
+                    <div className="space-y-2">
+                        {rows.map((row, idx) => (
+                            <div
+                                key={row.id ?? row._uid ?? idx}
+                                className="flex flex-wrap sm:flex-nowrap items-center gap-2"
+                            >
+                                <input
+                                    type="text"
+                                    placeholder={namePlaceholder}
+                                    value={row.name}
+                                    onChange={(e) => updateRow(setter, idx, "name", e.target.value)}
+                                    className="flex-1 min-w-[140px] text-base sm:text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-orange-600"
+                                />
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder={pricePlaceholder}
+                                    value={row.price}
+                                    onChange={(e) => updateRow(setter, idx, "price", e.target.value)}
+                                    onWheel={(e) => e.target.blur()}
+                                    className="w-24 sm:w-24 text-base sm:text-xs px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-orange-600"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => removeRow(setter, idx)}
+                                    aria-label="Remove option"
+                                    className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
+                                >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
     }
 
     return (
@@ -364,6 +590,19 @@ export default function ManageMenuPage() {
                     Drag and drop categories or dishes to reorder sequence
                 </p>
             </div>
+
+            {loadError && (
+                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-rose-700 font-medium">{loadError}</p>
+                    <button
+                        type="button"
+                        onClick={loadMenuManagement}
+                        className="px-3 py-1.5 min-h-[36px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
+                    >
+                        Retry
+                    </button>
+                </div>
+            )}
 
             {/* Creation Forms Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
@@ -395,7 +634,7 @@ export default function ManageMenuPage() {
 
                     <button
                         type="submit"
-                        className="w-full min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl transition"
+                        className="w-full min-h-[42px] bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl transition cursor-pointer"
                     >
                         Add Category
                     </button>
@@ -423,13 +662,15 @@ export default function ManageMenuPage() {
                                     <span className="w-5 h-5 rounded-md bg-orange-100 text-orange-700 font-bold text-[11px] flex items-center justify-center shrink-0">
                                         {idx + 1}
                                     </span>
-                                    <span className="font-semibold text-slate-800 truncate">{cat.name}</span>
+                                    <span className="font-semibold text-slate-800 truncate">
+                                        {cat.name}
+                                    </span>
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => handleDeleteCategory(cat.id)}
+                                    onClick={() => handleDeleteCategory(cat.id, cat.name)}
                                     aria-label={`Delete ${cat.name}`}
-                                    className="p-1.5 min-w-[34px] min-h-[34px] flex items-center justify-center text-slate-400 hover:text-rose-600 shrink-0"
+                                    className="p-1.5 min-w-[40px] min-h-[40px] flex items-center justify-center text-slate-400 hover:text-rose-600 shrink-0 cursor-pointer"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -464,7 +705,7 @@ export default function ManageMenuPage() {
                                 <option value="" disabled>
                                     Select category
                                 </option>
-                                {categories.map((c, idx) => (
+                                {categories.map((c) => (
                                     <option key={c.id} value={c.id}>
                                         {c.name}
                                     </option>
@@ -490,20 +731,35 @@ export default function ManageMenuPage() {
 
                         <div>
                             <label className="text-xs font-semibold text-slate-600">
-                                Price (BDT)
+                                Base Price (BDT)
                             </label>
                             <input
                                 type="number"
-                                step="0.01"
+                                step="1"
                                 min="1"
-                                required
+                                required={newLowestVariantPrice === null}
+                                disabled={newLowestVariantPrice !== null}
                                 placeholder="280"
-                                value={itemForm.price}
+                                value={
+                                    newLowestVariantPrice !== null
+                                        ? newLowestVariantPrice
+                                        : itemForm.price
+                                }
                                 onChange={(e) =>
                                     setItemForm({ ...itemForm, price: e.target.value })
                                 }
-                                className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                onWheel={(e) => e.target.blur()}
+                                className={`mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border focus:outline-none ${
+                                    newLowestVariantPrice !== null
+                                        ? "border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                                        : "border-slate-200 focus:border-orange-600"
+                                }`}
                             />
+                            {newLowestVariantPrice !== null && (
+                                <p className="text-[10px] text-orange-600 font-semibold mt-1">
+                                    Auto-set from lowest variant (৳ {newLowestVariantPrice})
+                                </p>
+                            )}
                         </div>
 
                         <div>
@@ -521,6 +777,7 @@ export default function ManageMenuPage() {
                                         prep_time_minutes: e.target.value,
                                     })
                                 }
+                                onWheel={(e) => e.target.blur()}
                                 className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
@@ -539,6 +796,24 @@ export default function ManageMenuPage() {
                                 className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                             />
                         </div>
+
+                        {renderOptionEditor(
+                            "Size / Variants (Optional)",
+                            "e.g. Small, Medium, Large with their full price",
+                            newVariants,
+                            setNewVariants,
+                            "e.g. Large (12\")",
+                            "Price (৳)"
+                        )}
+
+                        {renderOptionEditor(
+                            "Extra Add-ons / Toppings (Optional)",
+                            "e.g. Extra Cheese, Extra Chicken (+ extra price)",
+                            newAddons,
+                            setNewAddons,
+                            "e.g. Extra Cheese",
+                            "+ Price (৳)"
+                        )}
 
                         {/* Dish Image Upload */}
                         <div className="sm:col-span-2">
@@ -570,7 +845,7 @@ export default function ManageMenuPage() {
                                                 setItemImage(null);
                                                 setItemImagePreview(null);
                                             }}
-                                            className="absolute top-0 right-0 bg-black/60 text-white p-0.5 rounded-bl-lg"
+                                            className="absolute top-0 right-0 bg-black/60 text-white p-0.5 rounded-bl-lg cursor-pointer"
                                         >
                                             <X className="w-3 h-3" />
                                         </button>
@@ -583,7 +858,7 @@ export default function ManageMenuPage() {
                     <button
                         type="submit"
                         disabled={creatingItem}
-                        className="w-full sm:w-auto min-h-[42px] bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition"
+                        className="w-full sm:w-auto min-h-[42px] bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition cursor-pointer"
                     >
                         {creatingItem ? "Saving..." : "Save Dish to Menu"}
                     </button>
@@ -607,6 +882,9 @@ export default function ManageMenuPage() {
                     <div className="divide-y divide-slate-100">
                         {items.map((item) => {
                             const thumbUrl = item.image ? resolveMediaUrl(item.image) : null;
+                            const varCount = item.variants?.length || 0;
+                            const addonCount = item.addons?.length || 0;
+
                             return (
                                 <div
                                     key={item.id}
@@ -636,6 +914,7 @@ export default function ManageMenuPage() {
                                                         [item.id]: e.target.value,
                                                     }))
                                                 }
+                                                onWheel={(e) => e.target.blur()}
                                                 onKeyDown={(e) => {
                                                     if (e.key === "Enter") {
                                                         e.preventDefault();
@@ -647,7 +926,7 @@ export default function ManageMenuPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => handleMoveItemToPosition(item.id)}
-                                                className="px-2.5 py-1.5 min-h-[34px] rounded-lg bg-slate-100 hover:bg-orange-100 text-[11px] font-bold text-slate-600 hover:text-orange-700 transition"
+                                                className="px-2.5 py-1.5 min-h-[40px] rounded-lg bg-slate-100 hover:bg-orange-100 text-[11px] font-bold text-slate-600 hover:text-orange-700 transition cursor-pointer"
                                             >
                                                 Set
                                             </button>
@@ -674,6 +953,16 @@ export default function ManageMenuPage() {
                                                 <span className="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">
                                                     {item.category_name}
                                                 </span>
+                                                {varCount > 0 && (
+                                                    <span className="text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 px-2 py-0.5 rounded-md">
+                                                        {varCount} {varCount === 1 ? "size" : "sizes"}
+                                                    </span>
+                                                )}
+                                                {addonCount > 0 && (
+                                                    <span className="text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 rounded-md">
+                                                        {addonCount} {addonCount === 1 ? "add-on" : "add-ons"}
+                                                    </span>
+                                                )}
                                             </div>
                                             {item.description && (
                                                 <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1 max-w-md">
@@ -682,7 +971,7 @@ export default function ManageMenuPage() {
                                             )}
                                             <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
                                                 <span className="font-bold text-slate-800">
-                                                    ৳ {parseFloat(item.price).toFixed(0)}
+                                                    {varCount > 0 ? "From " : ""}৳ {parseFloat(item.price).toFixed(0)}
                                                 </span>
                                                 <span className="inline-flex items-center gap-1">
                                                     <Clock className="w-3 h-3 text-orange-600" />
@@ -695,7 +984,7 @@ export default function ManageMenuPage() {
                                     <div className="flex flex-wrap items-center justify-end gap-2 w-full lg:w-auto shrink-0">
                                         <button
                                             onClick={() => openEditModal(item)}
-                                            className="px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition"
+                                            className="px-3 py-1.5 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer"
                                         >
                                             <Pencil className="w-3.5 h-3.5" />
                                             Edit
@@ -703,7 +992,7 @@ export default function ManageMenuPage() {
 
                                         <button
                                             onClick={() => handleToggleAvailability(item)}
-                                            className={`px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition ${
+                                            className={`px-3 py-1.5 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 border transition cursor-pointer ${
                                                 item.is_available
                                                     ? "bg-emerald-50 text-emerald-700 border-emerald-200"
                                                     : "bg-rose-50 text-rose-700 border-rose-200"
@@ -717,15 +1006,15 @@ export default function ManageMenuPage() {
                                             ) : (
                                                 <>
                                                     <PackageX className="w-3.5 h-3.5" />
-                                                    Sold Out
+                                                    Stock Out
                                                 </>
                                             )}
                                         </button>
 
                                         <button
-                                            onClick={() => handleDeleteItem(item.id)}
+                                            onClick={() => handleDeleteItem(item.id, item.name)}
                                             aria-label={`Delete ${item.name}`}
-                                            className="p-2 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                                            className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
@@ -747,14 +1036,14 @@ export default function ManageMenuPage() {
                                     Edit Dish
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Update details or change only the dish photo
+                                    Update details, sizes, add-ons, or dish photo
                                 </p>
                             </div>
                             <button
                                 type="button"
                                 onClick={closeEditModal}
                                 aria-label="Close edit modal"
-                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0"
+                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -828,19 +1117,34 @@ export default function ManageMenuPage() {
 
                                 <div>
                                     <label className="text-xs font-semibold text-slate-600">
-                                        Price (BDT)
+                                        Base Price (BDT)
                                     </label>
                                     <input
                                         type="number"
                                         step="0.01"
                                         min="1"
-                                        required
-                                        value={editForm.price}
+                                        required={editLowestVariantPrice === null}
+                                        disabled={editLowestVariantPrice !== null}
+                                        value={
+                                            editLowestVariantPrice !== null
+                                                ? editLowestVariantPrice
+                                                : editForm.price
+                                        }
                                         onChange={(e) =>
                                             setEditForm({ ...editForm, price: e.target.value })
                                         }
-                                        className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
+                                        onWheel={(e) => e.target.blur()}
+                                        className={`mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border focus:outline-none ${
+                                            editLowestVariantPrice !== null
+                                                ? "border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed"
+                                                : "border-slate-200 focus:border-orange-600"
+                                        }`}
                                     />
+                                    {editLowestVariantPrice !== null && (
+                                        <p className="text-[10px] text-orange-600 font-semibold mt-1">
+                                            Auto-set from lowest variant (৳ {editLowestVariantPrice})
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div>
@@ -858,6 +1162,7 @@ export default function ManageMenuPage() {
                                                 prep_time_minutes: e.target.value,
                                             })
                                         }
+                                        onWheel={(e) => e.target.blur()}
                                         className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                                     />
                                 </div>
@@ -878,25 +1183,116 @@ export default function ManageMenuPage() {
                                         className="mt-1 w-full text-base sm:text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-orange-600"
                                     />
                                 </div>
+
+                                {renderOptionEditor(
+                                    "Size / Variants (Optional)",
+                                    "e.g. Small, Medium, Large with their full price",
+                                    editVariants,
+                                    setEditVariants,
+                                    "e.g. Large (12\")",
+                                    "Price (৳)"
+                                )}
+
+                                {renderOptionEditor(
+                                    "Extra Add-ons / Toppings (Optional)",
+                                    "e.g. Extra Cheese, Extra Chicken (+ extra price)",
+                                    editAddons,
+                                    setEditAddons,
+                                    "e.g. Extra Cheese",
+                                    "+ Price (৳)"
+                                )}
                             </div>
 
                             <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                                 <button
                                     type="button"
                                     onClick={closeEditModal}
-                                    className="px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition"
+                                    className="px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={savingEdit}
-                                    className="px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 transition"
+                                    className="px-5 py-2.5 min-h-[42px] rounded-xl text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 transition cursor-pointer"
                                 >
                                     {savingEdit ? "Updating..." : "Save Changes"}
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Centered Confirmation Popup Modal */}
+            {confirmModal && (
+                <div
+                    className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setConfirmModal(null)}
+                >
+                    <div
+                        className="bg-white w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl p-6 shadow-2xl border border-slate-200 text-center space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                            <AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-base font-bold text-slate-900">
+                                {confirmModal.title}
+                            </h3>
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                                {confirmModal.message}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setConfirmModal(null)}
+                                className="flex-1 min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmModal.onConfirm}
+                                className="flex-1 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition cursor-pointer"
+                            >
+                                {confirmModal.confirmLabel || "Confirm"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Centered Notification / Error Popup Modal */}
+            {popupNotice && (
+                <div
+                    className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setPopupNotice(null)}
+                >
+                    <div
+                        className="bg-white w-full max-w-sm max-h-[90vh] overflow-y-auto rounded-3xl p-6 shadow-2xl border border-slate-200 text-center space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                            <XCircle className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-base font-bold text-slate-900">
+                                {popupNotice.title}
+                            </h3>
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                                {popupNotice.message}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setPopupNotice(null)}
+                            className="w-full min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                        >
+                            OK
+                        </button>
                     </div>
                 </div>
             )}

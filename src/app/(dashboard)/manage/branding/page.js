@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ImageIcon, Save, UtensilsCrossed } from "lucide-react";
+import { ImageIcon, Palette, RotateCcw, Save, UtensilsCrossed } from "lucide-react";
 import {
   apiFetch,
   getAuthToken,
@@ -9,10 +9,24 @@ import {
   resolveMediaUrl,
   setStaffSession,
 } from "@/lib/api";
+import { compressImageToWebP } from "@/lib/imageCompressor";
+
+const THEME_PRESETS = [
+  { label: "Default", color: "" },
+  { label: "Red", color: "#FEE2E2" },
+  { label: "Warm Cream", color: "#FEF3C7" },
+  { label: "Mint", color: "#DCFCE7" },
+  { label: "Sky", color: "#E0F2FE" },
+  { label: "Lavender", color: "#EDE9FE" },
+  { label: "Rose", color: "#FFE4E6" },
+  { label: "Deep Red", color: "#7F1D1D" },
+  { label: "Charcoal", color: "#1C1917" },
+];
 
 export default function ManageBrandingPage() {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [themeColor, setThemeColor] = useState("");
   const [logoPreview, setLogoPreview] = useState("");
   const [bannerPreview, setBannerPreview] = useState("");
   const [logoFile, setLogoFile] = useState(null);
@@ -30,6 +44,7 @@ export default function ManageBrandingPage() {
         const data = await apiFetch("/manage/branding/", { auth: true });
         setName(data.name || "");
         setAddress(data.address || "");
+        setThemeColor(data.theme_color || "");
         setLogoPreview(resolveMediaUrl(data.logo) || "");
         setBannerPreview(resolveMediaUrl(data.banner) || "");
       } catch (err) {
@@ -41,16 +56,43 @@ export default function ManageBrandingPage() {
     loadBranding();
   }, []);
 
-  function handleFileSelect(e, type) {
-    const file = e.target.files?.[0];
+  useEffect(() => {
+    return () => {
+      if (logoPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(logoPreview);
+      }
+    };
+  }, [logoPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreview?.startsWith("blob:")) {
+        URL.revokeObjectURL(bannerPreview);
+      }
+    };
+  }, [bannerPreview]);
+
+  async function handleFileSelect(e, type) {
+    const input = e.target;
+    const file = input.files?.[0];
     if (!file) return;
-    const localUrl = URL.createObjectURL(file);
-    if (type === "logo") {
-      setLogoFile(file);
-      setLogoPreview(localUrl);
-    } else {
-      setBannerFile(file);
-      setBannerPreview(localUrl);
+
+    setError("");
+    setSuccess("");
+
+    try {
+      const compressed = await compressImageToWebP(file);
+      const localUrl = URL.createObjectURL(compressed);
+      if (type === "logo") {
+        setLogoFile(compressed);
+        setLogoPreview(localUrl);
+      } else {
+        setBannerFile(compressed);
+        setBannerPreview(localUrl);
+      }
+    } catch (err) {
+      input.value = "";
+      setError(err.message || "Could not process the selected image.");
     }
   }
 
@@ -64,6 +106,7 @@ export default function ManageBrandingPage() {
       const formData = new FormData();
       formData.append("name", name.trim());
       formData.append("address", address.trim());
+      formData.append("theme_color", themeColor || "");
       if (logoFile) formData.append("logo", logoFile);
       if (bannerFile) formData.append("banner", bannerFile);
 
@@ -75,6 +118,7 @@ export default function ManageBrandingPage() {
 
       setLogoFile(null);
       setBannerFile(null);
+      setThemeColor(updated.theme_color || "");
       setLogoPreview(resolveMediaUrl(updated.logo) || "");
       setBannerPreview(resolveMediaUrl(updated.banner) || "");
 
@@ -112,7 +156,7 @@ export default function ManageBrandingPage() {
           Branding & Settings
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Update your restaurant name, address, logo, and cover banner shown to guests.
+          Update your restaurant name, address, logo, cover banner, and menu background theme shown to guests.
         </p>
       </div>
 
@@ -211,10 +255,81 @@ export default function ManageBrandingPage() {
           </div>
         </div>
 
+        {/* Menu Background Theme Color Picker */}
+        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                <Palette className="w-4 h-4 text-orange-600" />
+                Menu Background Theme
+              </label>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Changes only the background color behind menu cards. Cards stay white and clean.
+              </p>
+            </div>
+            {themeColor && (
+              <button
+                type="button"
+                onClick={() => setThemeColor("")}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold text-slate-600 transition cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset Default
+              </button>
+            )}
+          </div>
+
+          {/* Preset Swatches */}
+          <div className="flex flex-wrap gap-2">
+            {THEME_PRESETS.map((preset) => {
+              const isSelected =
+                themeColor.toUpperCase() === preset.color.toUpperCase();
+              const swatchBg = preset.color || "#FAF9F6";
+              return (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setThemeColor(preset.color)}
+                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                    isSelected
+                      ? "border-slate-900 bg-white ring-1 ring-slate-900 text-slate-900"
+                      : "border-slate-200 bg-white hover:border-slate-400 text-slate-600"
+                  }`}
+                >
+                  <span
+                    className="w-4 h-4 rounded-full border border-slate-300 shrink-0"
+                    style={{ backgroundColor: swatchBg }}
+                  />
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom Color Picker + Hex Input */}
+          <div className="flex items-center gap-3 pt-1">
+            <input
+              type="color"
+              value={themeColor || "#FAF9F6"}
+              onChange={(e) => setThemeColor(e.target.value.toUpperCase())}
+              aria-label="Pick custom menu background color"
+              className="w-11 h-10 rounded-lg border border-slate-200 bg-white p-1 cursor-pointer shrink-0"
+            />
+            <input
+              type="text"
+              placeholder="Default (#FAF9F6)"
+              value={themeColor}
+              onChange={(e) => setThemeColor(e.target.value.toUpperCase())}
+              maxLength={7}
+              className="w-44 px-3 py-2 rounded-xl border border-slate-200 bg-white text-base sm:text-xs font-mono text-slate-800 focus:outline-none focus:border-orange-500"
+            />
+          </div>
+        </div>
+
         <button
           type="submit"
           disabled={saving}
-          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-bold transition"
+          className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-bold transition cursor-pointer"
         >
           <Save className="w-4 h-4" />
           {saving ? "Saving..." : "Save Branding"}

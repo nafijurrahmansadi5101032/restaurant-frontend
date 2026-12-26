@@ -1,8 +1,15 @@
-const RAW_API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000/api";
-const RAW_MEDIA_BASE = process.env.NEXT_PUBLIC_MEDIA_BASE_URL || "http://127.0.0.1:8000";
+const RAW_API_BASE =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://127.0.0.1:8000/api";
+const RAW_MEDIA_BASE =
+  process.env.NEXT_PUBLIC_MEDIA_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, "") ||
+  "http://127.0.0.1:8000";
 
 const API_BASE = RAW_API_BASE.replace(/\/+$/, "");
 const MEDIA_BASE = RAW_MEDIA_BASE.replace(/\/+$/, "");
+const DEFAULT_TIMEOUT_MS = 20000;
 
 export function resolveMediaUrl(path) {
   if (!path) return null;
@@ -18,6 +25,9 @@ export function getAuthToken() {
 export function setStaffSession(token, user) {
   localStorage.setItem("staff_token", token);
   localStorage.setItem("staff_user", JSON.stringify(user));
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("staff-session-updated"));
+  }
 }
 
 export function getStaffUser() {
@@ -66,7 +76,7 @@ function extractErrorMessage(data) {
 }
 
 export async function apiFetch(endpoint, options = {}) {
-  const { auth = false, body, headers = {}, ...rest } = options;
+  const { auth = false, body, headers = {}, timeoutMs = DEFAULT_TIMEOUT_MS, signal, ...rest } = options;
 
   const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const finalHeaders = {
@@ -82,12 +92,40 @@ export async function apiFetch(endpoint, options = {}) {
   }
 
   const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  const response = await fetch(`${API_BASE}${normalizedEndpoint}`, {
-    ...rest,
-    headers: finalHeaders,
-    body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  let onExternalAbort = null;
+  if (signal) {
+    if (signal.aborted) {
+      clearTimeout(timeoutId);
+      controller.abort();
+    } else {
+      onExternalAbort = () => controller.abort();
+      signal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}${normalizedEndpoint}`, {
+      ...rest,
+      headers: finalHeaders,
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err?.name === "AbortError") {
+      throw new Error("Request timed out. Please check your connection and try again.");
+    }
+    throw new Error("Network error. Please check your internet connection and try again.");
+  } finally {
+    clearTimeout(timeoutId);
+    if (signal && onExternalAbort) {
+      signal.removeEventListener("abort", onExternalAbort);
+    }
+  }
 
   if (response.status === 204) {
     return null;
@@ -96,8 +134,12 @@ export async function apiFetch(endpoint, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    const isSessionExpired =
+      response.status === 401 ||
+      (response.status === 403 && normalizedEndpoint.startsWith("/staff/me"));
+
     if (
-      response.status === 401 &&
+      isSessionExpired &&
       !normalizedEndpoint.startsWith("/auth/login") &&
       typeof window !== "undefined"
     ) {

@@ -65,8 +65,18 @@ export default function DashboardLayout({ children }) {
         }
       })
       .catch(() => {
-        // 401 is handled globally inside apiFetch
+        // 401/403 handled globally inside apiFetch
       });
+
+    function handleSessionUpdate() {
+      const updated = getStaffUser();
+      if (updated) setUser(updated);
+    }
+
+    window.addEventListener("staff-session-updated", handleSessionUpdate);
+    return () => {
+      window.removeEventListener("staff-session-updated", handleSessionUpdate);
+    };
   }, [router]);
 
   async function handleLogout() {
@@ -93,16 +103,10 @@ export default function DashboardLayout({ children }) {
       visible: isAdmin || Boolean(perms.can_handle_counter),
     },
     {
-      label: "Kitchen Display",
-      href: "/kitchen",
-      icon: ChefHat,
-      visible: isAdmin || Boolean(perms.can_toggle_stock),
-    },
-    {
-      label: "Sales Analytics",
-      href: "/analytics",
-      icon: BarChart3,
-      visible: isAdmin || Boolean(perms.can_view_analytics),
+      label: "Tables & QR Codes",
+      href: "/manage/tables",
+      icon: QrCode,
+      visible: isAdmin || Boolean(perms.can_manage_tables),
     },
     {
       label: "Menu & Categories",
@@ -129,16 +133,22 @@ export default function DashboardLayout({ children }) {
       visible: isAdmin,
     },
     {
-      label: "Tables & QR Codes",
-      href: "/manage/tables",
-      icon: QrCode,
-      visible: isAdmin || Boolean(perms.can_manage_tables),
+      label: "Sales Analytics",
+      href: "/analytics",
+      icon: BarChart3,
+      visible: isAdmin || Boolean(perms.can_view_analytics),
     },
     {
       label: "Staff Accounts",
       href: "/manage/staff",
       icon: Users,
       visible: isAdmin || Boolean(perms.can_manage_staff),
+    },
+    {
+      label: "Kitchen Display",
+      href: "/kitchen",
+      icon: ChefHat,
+      visible: isAdmin || Boolean(perms.can_toggle_stock),
     },
   ];
 
@@ -162,7 +172,7 @@ export default function DashboardLayout({ children }) {
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open navigation menu"
-            className="p-2 -ml-2 rounded-xl text-slate-200 hover:text-white hover:bg-slate-900 min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0 transition"
+            className="p-2 -ml-2 rounded-xl text-slate-200 hover:text-white hover:bg-slate-900 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0 transition"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -198,7 +208,7 @@ export default function DashboardLayout({ children }) {
 
       {/* Responsive Sidebar (Drawer on mobile/tablet, Fixed on desktop) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-slate-950 text-slate-200 flex flex-col justify-between h-screen border-r border-slate-800 transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 shrink-0 bg-slate-950 text-slate-200 flex flex-col justify-between h-screen border-r border-slate-800 overflow-x-hidden transition-transform duration-200 lg:sticky lg:top-0 lg:translate-x-0 ${
           mobileNavOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -231,7 +241,7 @@ export default function DashboardLayout({ children }) {
               type="button"
               onClick={() => setMobileNavOpen(false)}
               aria-label="Close navigation menu"
-              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 min-w-[36px] min-h-[36px] flex items-center justify-center shrink-0"
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
             >
               <X className="w-4 h-4" />
             </button>

@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Lock, User, UtensilsCrossed } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Lock, User, UtensilsCrossed } from "lucide-react";
 import { apiFetch, getDefaultRouteForUser, setStaffSession } from "@/lib/api";
 
 export default function StaffLoginPage() {
     const router = useRouter();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
@@ -77,14 +78,26 @@ export default function StaffLoginPage() {
                         <div className="relative">
                             <Lock className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                             <input
-                                type="password"
+                                type={showPassword ? "text" : "password"}
                                 required
                                 autoComplete="current-password"
                                 placeholder="••••••••"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                className="w-full text-base sm:text-sm pl-10 pr-4 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-orange-600 transition"
+                                className="w-full text-base sm:text-sm pl-10 pr-11 py-2.5 rounded-xl border border-stone-200 bg-stone-50/50 focus:bg-white focus:outline-none focus:border-orange-600 transition"
                             />
+                            <button
+                                type="button"
+                                onClick={() => setShowPassword((prev) => !prev)}
+                                aria-label={showPassword ? "Hide password" : "Show password"}
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-stone-400 hover:text-stone-700 rounded-lg transition cursor-pointer"
+                            >
+                                {showPassword ? (
+                                    <EyeOff className="w-4 h-4" />
+                                ) : (
+                                    <Eye className="w-4 h-4" />
+                                )}
+                            </button>
                         </div>
                     </div>
 
@@ -97,7 +110,7 @@ export default function StaffLoginPage() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full min-h-[44px] bg-stone-900 hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition"
+                        className="w-full min-h-[44px] bg-stone-900 hover:bg-stone-800 active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
                     >
                         {loading ? "Signing in..." : "Continue to Workspace"}
                         {!loading && <ArrowRight className="w-4 h-4" />}

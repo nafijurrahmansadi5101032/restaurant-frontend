@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+    AlertTriangle,
     ArrowLeftRight,
     BellRing,
     CheckCircle2,
@@ -12,6 +13,7 @@ import {
     Sparkles,
     Wallet,
     X,
+    XCircle,
 } from "lucide-react";
 import { apiFetch, getStaffUser } from "@/lib/api";
 
@@ -65,6 +67,16 @@ function formatOrderStatusLabel(status) {
     return status.replaceAll("_", " ");
 }
 
+function formatAddonSummary(addons) {
+    if (!Array.isArray(addons) || addons.length === 0) return "";
+    return addons
+        .map((a) => {
+            const qty = Number(a.quantity || 1);
+            return qty > 1 ? `${qty}× ${a.name}` : a.name;
+        })
+        .join(", ");
+}
+
 export default function CounterDashboardPage() {
     const [currentUser, setCurrentUser] = useState(null);
     const [tables, setTables] = useState([]);
@@ -79,6 +91,10 @@ export default function CounterDashboardPage() {
     const [adjustItems, setAdjustItems] = useState([]);
     const [adjustSubmitting, setAdjustSubmitting] = useState(false);
 
+    // Custom Centered Popup Modal States (Replaces browser alert/confirm)
+    const [cancelConfirmOrder, setCancelConfirmOrder] = useState(null);
+    const [popupNotice, setPopupNotice] = useState(null); // { title, message, type: "error" | "success" }
+
     useEffect(() => {
         setCurrentUser(getStaffUser());
     }, []);
@@ -86,6 +102,10 @@ export default function CounterDashboardPage() {
     const canRefundCash =
         currentUser?.role === "RESTAURANT_ADMIN" ||
         Boolean(currentUser?.permissions?.can_refund_cash);
+
+    function showPopupError(message, title = "Action Failed") {
+        setPopupNotice({ title, message: message || "Something went wrong.", type: "error" });
+    }
 
     async function loadDashboardData(showSpinner = false) {
         if (showSpinner) setLoading(true);
@@ -127,7 +147,7 @@ export default function CounterDashboardPage() {
             });
             setTables((prev) => prev.map((t) => (t.id === tableId ? updated : t)));
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setBusyId(null);
         }
@@ -142,7 +162,25 @@ export default function CounterDashboardPage() {
             });
             await loadDashboardData(false);
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
+        } finally {
+            setBusyId(null);
+        }
+    }
+
+    async function confirmCancelCashOrder() {
+        if (!cancelConfirmOrder) return;
+        const orderId = cancelConfirmOrder.id;
+        setCancelConfirmOrder(null);
+        setBusyId(`cancel-${orderId}`);
+        try {
+            await apiFetch(`/counter/orders/${orderId}/cancel-cash/`, {
+                method: "POST",
+                auth: true,
+            });
+            await loadDashboardData(false);
+        } catch (err) {
+            showPopupError(err.message);
         } finally {
             setBusyId(null);
         }
@@ -159,7 +197,7 @@ export default function CounterDashboardPage() {
                 prev.map((o) => (o.id === orderId ? { ...o, kot_printed: true } : o))
             );
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setBusyId(null);
         }
@@ -174,7 +212,7 @@ export default function CounterDashboardPage() {
             });
             await loadDashboardData(false);
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setBusyId(null);
         }
@@ -189,7 +227,7 @@ export default function CounterDashboardPage() {
             });
             await loadDashboardData(false);
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setBusyId(null);
         }
@@ -198,33 +236,49 @@ export default function CounterDashboardPage() {
     function openAdjustModal(order) {
         setAdjustOrder(order);
         setAdjustItems(
-            order.items.map((item) => ({
-                menu_item_id: item.menu_item,
-                name: item.menu_item_name,
-                price: parseFloat(item.unit_price),
-                quantity: item.quantity,
-                special_note: item.special_note || "",
-            }))
+            (order.items || []).map((item) => {
+                const addons = Array.isArray(item.selected_addons)
+                    ? item.selected_addons.map((a) => ({
+                          id: a.id,
+                          name: a.name,
+                          price: parseFloat(a.price || 0),
+                          quantity: Number(a.quantity || 1),
+                      }))
+                    : [];
+                const addonsUnitTotal = addons.reduce(
+                    (sum, a) => sum + a.price * a.quantity,
+                    0
+                );
+                const basePrice = Math.max(
+                    0,
+                    parseFloat(item.unit_price || 0) - addonsUnitTotal
+                );
+
+                // Match variant_id from menuItems if available
+                const menuObj = menuItems.find((m) => m.id === item.menu_item);
+                const matchedVariant = menuObj?.variants?.find(
+                    (v) => v.name === item.variant_name
+                );
+
+                return {
+                    key: `${item.id}-${item.menu_item}`,
+                    menu_item_id: item.menu_item,
+                    variant_id: matchedVariant ? matchedVariant.id : null,
+                    variant_name: item.variant_name || "",
+                    name: item.menu_item_name,
+                    base_price: basePrice,
+                    addons,
+                    quantity: item.quantity,
+                    special_note: item.special_note || "",
+                };
+            })
         );
     }
 
-    function updateAdjustQty(menuItem, delta) {
+    function updateAdjustItemQty(itemKey, delta) {
         setAdjustItems((prev) => {
-            const idx = prev.findIndex((i) => i.menu_item_id === menuItem.id);
-            if (idx === -1 && delta > 0) {
-                return [
-                    ...prev,
-                    {
-                        menu_item_id: menuItem.id,
-                        name: menuItem.name,
-                        price: parseFloat(menuItem.price),
-                        quantity: 1,
-                        special_note: "",
-                    },
-                ];
-            }
+            const idx = prev.findIndex((i) => i.key === itemKey);
             if (idx === -1) return prev;
-
             const updated = [...prev];
             const nextQty = updated[idx].quantity + delta;
             if (nextQty <= 0) {
@@ -236,21 +290,88 @@ export default function CounterDashboardPage() {
         });
     }
 
+    function updateAdjustAddonQty(itemKey, addonId, delta) {
+        setAdjustItems((prev) =>
+            prev.map((item) => {
+                if (item.key !== itemKey) return item;
+                const updatedAddons = item.addons
+                    .map((addon) => {
+                        if (addon.id !== addonId) return addon;
+                        const nextQty = addon.quantity + delta;
+                        return { ...addon, quantity: nextQty };
+                    })
+                    .filter((addon) => addon.quantity > 0);
+                return { ...item, addons: updatedAddons };
+            })
+        );
+    }
+
+    function addReplacementItem(menuItem) {
+        const hasRequiredVariant = (menuItem.variants || []).some(
+            (v) => v.is_available !== false
+        );
+        if (hasRequiredVariant) {
+            showPopupError(
+                `"${menuItem.name}" has required size/variant options and cannot be quick-added without selecting a variant.`,
+                "Variant Selection Required"
+            );
+            return;
+        }
+
+        const effectivePrice = getEffectivePrice(menuItem);
+        setAdjustItems((prev) => {
+            const existingIdx = prev.findIndex(
+                (i) =>
+                    i.menu_item_id === menuItem.id &&
+                    !i.variant_id &&
+                    i.addons.length === 0
+            );
+            if (existingIdx !== -1) {
+                const updated = [...prev];
+                updated[existingIdx] = {
+                    ...updated[existingIdx],
+                    quantity: updated[existingIdx].quantity + 1,
+                };
+                return updated;
+            }
+            return [
+                ...prev,
+                {
+                    key: `new-${menuItem.id}-${Date.now()}`,
+                    menu_item_id: menuItem.id,
+                    variant_id: null,
+                    variant_name: "",
+                    name: menuItem.name,
+                    base_price: effectivePrice,
+                    addons: [],
+                    quantity: 1,
+                    special_note: "",
+                },
+            ];
+        });
+    }
+
     const adjustSummary = useMemo(() => {
         if (!adjustOrder || !adjustOrder.payment) {
-            return { netPaid: 0, newTotal: 0, diff: 0 };
+            return { netPaid: 0, newTotal: 0, diff: 0, hasVoucherDiscount: false };
         }
         const netPaid =
             parseFloat(adjustOrder.payment.paid_amount) -
             parseFloat(adjustOrder.payment.cash_refunded_amount);
-        const newTotal = adjustItems.reduce(
-            (sum, item) => sum + item.price * item.quantity,
-            0
-        );
+        const newSubtotal = adjustItems.reduce((sum, item) => {
+            const addonsUnitTotal = item.addons.reduce(
+                (aSum, a) => aSum + a.price * a.quantity,
+                0
+            );
+            return sum + (item.base_price + addonsUnitTotal) * item.quantity;
+        }, 0);
+        const discount = parseFloat(adjustOrder.discount_amount || 0);
+        const newTotal = Math.max(0, newSubtotal - discount);
         return {
             netPaid,
             newTotal,
             diff: newTotal - netPaid,
+            hasVoucherDiscount: discount > 0,
         };
     }, [adjustOrder, adjustItems]);
 
@@ -268,6 +389,10 @@ export default function CounterDashboardPage() {
                 body: {
                     items: adjustItems.map((i) => ({
                         menu_item_id: i.menu_item_id,
+                        variant_id: i.variant_id || null,
+                        addon_ids: i.addons.flatMap((a) =>
+                            Array(a.quantity).fill(a.id)
+                        ),
                         quantity: i.quantity,
                         special_note: i.special_note,
                     })),
@@ -282,7 +407,7 @@ export default function CounterDashboardPage() {
             setAdjustOrder(null);
             await loadDashboardData(false);
         } catch (err) {
-            alert(err.message);
+            showPopupError(err.message);
         } finally {
             setAdjustSubmitting(false);
         }
@@ -317,7 +442,7 @@ export default function CounterDashboardPage() {
 
                 <button
                     onClick={() => loadDashboardData(true)}
-                    className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl shadow-2xs transition shrink-0"
+                    className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-xl shadow-2xs transition cursor-pointer shrink-0"
                 >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                     Sync Live Feed
@@ -373,7 +498,7 @@ export default function CounterDashboardPage() {
                                                     handleTableStatusChange(table.id, "AVAILABLE")
                                                 }
                                                 disabled={busyId === `table-${table.id}`}
-                                                className="w-full min-h-[38px] py-1.5 px-2.5 rounded-xl bg-white/90 hover:bg-white text-slate-800 font-bold text-[11px] shadow-2xs transition"
+                                                className="w-full min-h-[38px] py-1.5 px-2.5 rounded-xl bg-white/95 border border-emerald-200/80 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white text-emerald-800 font-bold text-[11px] shadow-2xs hover:shadow-sm active:scale-[0.98] transition-all duration-150 cursor-pointer disabled:opacity-50"
                                             >
                                                 Mark Available
                                             </button>
@@ -389,7 +514,7 @@ export default function CounterDashboardPage() {
                                                     handleTableStatusChange(table.id, "NEEDS_CLEANING")
                                                 }
                                                 disabled={busyId === `table-${table.id}`}
-                                                className="min-h-[38px] py-1.5 px-3 rounded-xl bg-rose-600 text-white font-bold text-[11px] hover:bg-rose-700 transition shrink-0"
+                                                className="min-h-[38px] py-1.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 hover:shadow-sm active:scale-[0.98] text-white font-bold text-[11px] transition-all duration-150 cursor-pointer shrink-0 disabled:opacity-50"
                                             >
                                                 Clean
                                             </button>
@@ -420,10 +545,11 @@ export default function CounterDashboardPage() {
                             <button
                                 key={tab.key}
                                 onClick={() => setOrderFilter(tab.key)}
-                                className={`px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold whitespace-nowrap transition shrink-0 ${orderFilter === tab.key
+                                className={`px-3 py-2 min-h-[38px] rounded-xl text-xs font-bold whitespace-nowrap transition cursor-pointer shrink-0 ${
+                                    orderFilter === tab.key
                                         ? "bg-slate-900 text-white"
                                         : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                    }`}
+                                }`}
                             >
                                 {tab.label}
                             </button>
@@ -444,12 +570,13 @@ export default function CounterDashboardPage() {
                                 return (
                                     <div
                                         key={order.id}
-                                        className={`rounded-2xl p-4 border space-y-3 ${isCashPending
+                                        className={`rounded-2xl p-4 border space-y-3 ${
+                                            isCashPending
                                                 ? "bg-amber-50/60 border-amber-300"
                                                 : isReady
-                                                    ? "bg-emerald-50/60 border-emerald-300"
-                                                    : "bg-slate-50/70 border-slate-200"
-                                            }`}
+                                                ? "bg-emerald-50/60 border-emerald-300"
+                                                : "bg-slate-50/70 border-slate-200"
+                                        }`}
                                     >
                                         {/* Ticket Top Row */}
                                         <div className="flex items-start justify-between gap-2">
@@ -472,12 +599,13 @@ export default function CounterDashboardPage() {
 
                                             <div className="text-right space-y-1">
                                                 <span
-                                                    className={`inline-block text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${isCashPending
+                                                    className={`inline-block text-[10px] font-bold uppercase px-2.5 py-1 rounded-full ${
+                                                        isCashPending
                                                             ? "bg-amber-200 text-amber-900"
                                                             : isReady
-                                                                ? "bg-emerald-200 text-emerald-900"
-                                                                : "bg-orange-100 text-orange-800"
-                                                        }`}
+                                                            ? "bg-emerald-200 text-emerald-900"
+                                                            : "bg-orange-100 text-orange-800"
+                                                    }`}
                                                 >
                                                     {formatOrderStatusLabel(order.status)}
                                                 </span>
@@ -492,46 +620,69 @@ export default function CounterDashboardPage() {
 
                                         {/* Items Summary */}
                                         <div className="bg-white rounded-xl p-3 border border-slate-200/60 space-y-1.5">
-                                            {order.items?.map((item) => (
-                                                <div
-                                                    key={item.id}
-                                                    className="flex items-start justify-between text-xs"
-                                                >
-                                                    <div>
-                                                        <span className="font-bold text-slate-800">
-                                                            {item.quantity}× {item.menu_item_name}
-                                                        </span>
-                                                        {item.special_note && (
-                                                            <span className="block text-[11px] text-orange-600 font-medium">
-                                                                Note: {item.special_note}
+                                            {order.items?.map((item) => {
+                                                const addonText = formatAddonSummary(item.selected_addons);
+                                                return (
+                                                    <div
+                                                        key={item.id}
+                                                        className="flex items-start justify-between text-xs gap-2"
+                                                    >
+                                                        <div className="min-w-0">
+                                                            <span className="font-bold text-slate-800">
+                                                                {item.quantity}× {item.menu_item_name}
+                                                                {item.variant_name && (
+                                                                    <span className="text-orange-600 font-semibold ml-1">
+                                                                        ({item.variant_name})
+                                                                    </span>
+                                                                )}
                                                             </span>
-                                                        )}
+                                                            {addonText && (
+                                                                <span className="block text-[11px] text-slate-500">
+                                                                    + {addonText}
+                                                                </span>
+                                                            )}
+                                                            {item.special_note && (
+                                                                <span className="block text-[11px] text-orange-600 font-medium">
+                                                                    Note: {item.special_note}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <span className="text-slate-500 font-semibold shrink-0">
+                                                            ৳ {parseFloat(item.subtotal).toFixed(0)}
+                                                        </span>
                                                     </div>
-                                                    <span className="text-slate-500 font-semibold">
-                                                        ৳ {parseFloat(item.subtotal).toFixed(0)}
-                                                    </span>
-                                                </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
 
                                         {/* Action Buttons */}
                                         <div className="flex flex-wrap items-center gap-2 pt-1">
                                             {isCashPending && (
-                                                <button
-                                                    onClick={() => handleConfirmCash(order.id)}
-                                                    disabled={busyId === `order-${order.id}`}
-                                                    className="flex-1 min-h-[42px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition"
-                                                >
-                                                    <Wallet className="w-3.5 h-3.5" />
-                                                    Confirm Cash & Start
-                                                </button>
+                                                <>
+                                                    <button
+                                                        onClick={() => handleConfirmCash(order.id)}
+                                                        disabled={busyId === `order-${order.id}`}
+                                                        className="flex-1 min-h-[42px] bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        <Wallet className="w-3.5 h-3.5" />
+                                                        Confirm Cash & Start
+                                                    </button>
+                                                    <button
+                                                        onClick={() => setCancelConfirmOrder(order)}
+                                                        disabled={busyId === `cancel-${order.id}`}
+                                                        className="min-h-[42px] bg-white hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-300 hover:border-rose-600 font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition-all duration-150 cursor-pointer disabled:opacity-50"
+                                                    >
+                                                        <XCircle className="w-3.5 h-3.5" />
+                                                        Cancel
+                                                    </button>
+                                                </>
                                             )}
 
                                             {!isCashPending && !order.kot_printed && (
                                                 <button
                                                     onClick={() => handleMarkKotPrinted(order.id)}
                                                     disabled={busyId === `kot-${order.id}`}
-                                                    className="min-h-[40px] bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                                                    className="min-h-[40px] bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
                                                 >
                                                     <Printer className="w-3.5 h-3.5" />
                                                     Print KOT
@@ -541,7 +692,7 @@ export default function CounterDashboardPage() {
                                             {!isCashPending && canRefundCash && (
                                                 <button
                                                     onClick={() => openAdjustModal(order)}
-                                                    className="min-h-[40px] bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                                                    className="min-h-[40px] bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold text-xs py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
                                                 >
                                                     <ArrowLeftRight className="w-3.5 h-3.5" />
                                                     Adjust / Refund
@@ -552,7 +703,7 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     onClick={() => handleCallPickup(order.id)}
                                                     disabled={busyId === `call-${order.id}`}
-                                                    className="min-h-[40px] bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition"
+                                                    className="min-h-[40px] bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer"
                                                 >
                                                     <BellRing className="w-3.5 h-3.5" />
                                                     {isReady ? "Call Again" : "Call Pickup"}
@@ -563,7 +714,7 @@ export default function CounterDashboardPage() {
                                                 <button
                                                     onClick={() => handleMarkServed(order.id)}
                                                     disabled={busyId === `serve-${order.id}`}
-                                                    className="flex-1 min-h-[42px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition whitespace-nowrap"
+                                                    className="flex-1 min-h-[42px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                                                 >
                                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                                     Mark Served
@@ -588,13 +739,13 @@ export default function CounterDashboardPage() {
                                     Adjust Order {formatOrderToken(adjustOrder.order_token)}
                                 </h3>
                                 <p className="text-xs text-slate-500">
-                                    Swap items, or reduce all quantities to 0 for a full refund
+                                    Adjust dish or add-on quantities, or set all to 0 for a full refund
                                 </p>
                             </div>
                             <button
                                 onClick={() => setAdjustOrder(null)}
                                 aria-label="Close adjustment modal"
-                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0"
+                                className="p-2 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -604,51 +755,135 @@ export default function CounterDashboardPage() {
                             onSubmit={submitOrderAdjustment}
                             className="p-4 sm:p-6 overflow-y-auto space-y-5 flex-1"
                         >
-                            {/* Available Menu Picker */}
-                            <div className="space-y-2 max-h-60 overflow-y-auto pr-1 divide-y divide-slate-100">
-                                {menuItems.map((m) => {
-                                    const selected = adjustItems.find(
-                                        (i) => i.menu_item_id === m.id
-                                    );
-                                    const qty = selected ? selected.quantity : 0;
+                            {/* Current Order Items + Add-on Steppers */}
+                            <div className="space-y-3">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    Current Order Items
+                                </p>
+                                {adjustItems.length === 0 ? (
+                                    <div className="py-5 text-center text-xs text-rose-600 bg-rose-50 rounded-2xl border border-rose-200 font-semibold">
+                                        All items removed — this will issue a full refund.
+                                    </div>
+                                ) : (
+                                    adjustItems.map((item) => {
+                                        const addonsUnitTotal = item.addons.reduce(
+                                            (s, a) => s + a.price * a.quantity,
+                                            0
+                                        );
+                                        const lineTotal =
+                                            (item.base_price + addonsUnitTotal) * item.quantity;
 
-                                    return (
-                                        <div
-                                            key={m.id}
-                                            className="py-2.5 flex items-center justify-between gap-2"
-                                        >
-                                            <div className="min-w-0 flex-1">
-                                                <p className="text-xs font-bold text-slate-900 break-words">{m.name}</p>
-                                                <p className="text-[11px] text-slate-500">
-                                                    ৳ {parseFloat(m.price).toFixed(0)}
-                                                </p>
-                                            </div>
+                                        return (
+                                            <div
+                                                key={item.key}
+                                                className="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2.5"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="text-xs font-bold text-slate-900 break-words">
+                                                            {item.name}
+                                                            {item.variant_name && (
+                                                                <span className="text-orange-600 font-semibold ml-1">
+                                                                    ({item.variant_name})
+                                                                </span>
+                                                            )}
+                                                        </p>
+                                                        <p className="text-[11px] text-slate-500">
+                                                            Base: ৳ {item.base_price.toFixed(0)} • Line Total: ৳{" "}
+                                                            {lineTotal.toFixed(0)}
+                                                        </p>
+                                                    </div>
 
-                                            <div className="flex items-center gap-1.5 bg-slate-100 rounded-xl px-1.5 py-1 shrink-0">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateAdjustQty(m, -1)}
-                                                    aria-label="Decrease quantity"
-                                                    className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-600 hover:text-orange-600"
-                                                >
-                                                    <Minus className="w-3.5 h-3.5" />
-                                                </button>
-                                                <span className="text-xs font-bold w-5 text-center">
-                                                    {qty}
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => updateAdjustQty(m, 1)}
-                                                    aria-label="Increase quantity"
-                                                    className="p-1.5 min-w-[32px] min-h-[32px] flex items-center justify-center text-slate-600 hover:text-orange-600"
-                                                >
-                                                    <Plus className="w-3.5 h-3.5" />
-                                                </button>
+                                                    <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-1.5 py-1 shrink-0">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => updateAdjustItemQty(item.key, -1)}
+                                                            aria-label="Decrease dish quantity"
+                                                            className="p-1 min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-600 hover:text-orange-600 cursor-pointer"
+                                                        >
+                                                            <Minus className="w-3.5 h-3.5" />
+                                                        </button>
+                                                        <span className="text-xs font-bold w-5 text-center">
+                                                            {item.quantity}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => updateAdjustItemQty(item.key, 1)}
+                                                            aria-label="Increase dish quantity"
+                                                            className="p-1 min-w-[28px] min-h-[28px] flex items-center justify-center text-slate-600 hover:text-orange-600 cursor-pointer"
+                                                        >
+                                                            <Plus className="w-3.5 h-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* Add-on Steppers (e.g., 5 eggs -> 3 eggs) */}
+                                                {item.addons.length > 0 && (
+                                                    <div className="pl-3 border-l-2 border-orange-200 space-y-2 pt-1">
+                                                        {item.addons.map((addon) => (
+                                                            <div
+                                                                key={addon.id}
+                                                                className="flex items-center justify-between gap-2 text-xs"
+                                                            >
+                                                                <span className="text-slate-700 font-medium">
+                                                                    + {addon.name} (৳ {addon.price.toFixed(0)})
+                                                                </span>
+                                                                <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-1 py-0.5 shrink-0">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            updateAdjustAddonQty(item.key, addon.id, -1)
+                                                                        }
+                                                                        aria-label={`Decrease ${addon.name}`}
+                                                                        className="p-1 text-slate-600 hover:text-rose-600 cursor-pointer"
+                                                                    >
+                                                                        <Minus className="w-3 h-3" />
+                                                                    </button>
+                                                                    <span className="text-xs font-bold w-5 text-center">
+                                                                        {addon.quantity}
+                                                                    </span>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            updateAdjustAddonQty(item.key, addon.id, 1)
+                                                                        }
+                                                                        aria-label={`Increase ${addon.name}`}
+                                                                        className="p-1 text-slate-600 hover:text-orange-600 cursor-pointer"
+                                                                    >
+                                                                        <Plus className="w-3 h-3" />
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
                                             </div>
-                                        </div>
-                                    );
-                                })}
+                                        );
+                                    })
+                                )}
                             </div>
+
+                            {/* Quick Add Replacement Menu Items */}
+                            {menuItems.length > 0 && (
+                                <div className="space-y-2">
+                                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                        Add Replacement Item
+                                    </p>
+                                    <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pr-1">
+                                        {menuItems.map((m) => (
+                                            <button
+                                                key={m.id}
+                                                type="button"
+                                                onClick={() => addReplacementItem(m)}
+                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-100 text-slate-700 hover:text-orange-700 text-[11px] font-bold transition cursor-pointer"
+                                            >
+                                                <Plus className="w-3 h-3" />
+                                                {m.name} (৳ {parseFloat(m.price).toFixed(0)})
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Financial Difference Highlight Box */}
                             <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2 text-xs">
@@ -694,7 +929,7 @@ export default function CounterDashboardPage() {
                             <button
                                 type="submit"
                                 disabled={adjustSubmitting}
-                                className={`w-full min-h-[44px] disabled:opacity-50 text-white font-bold text-xs py-3.5 rounded-2xl flex items-center justify-center gap-2 transition ${
+                                className={`w-full min-h-[44px] disabled:opacity-50 text-white font-bold text-xs py-3.5 rounded-2xl flex items-center justify-center gap-2 transition cursor-pointer ${
                                     adjustItems.length === 0
                                         ? "bg-rose-600 hover:bg-rose-700"
                                         : "bg-slate-900 hover:bg-slate-800"
@@ -706,10 +941,87 @@ export default function CounterDashboardPage() {
                                         ? "Processing Refund..."
                                         : "Saving Adjustment..."
                                     : adjustItems.length === 0
-                                        ? `Confirm Full Refund (৳ ${Math.max(0, adjustSummary.netPaid).toFixed(0)})`
-                                        : "Confirm Order Adjustment"}
+                                    ? `Confirm Full Refund (৳ ${Math.max(0, adjustSummary.netPaid).toFixed(0)})`
+                                    : "Confirm Order Adjustment"}
                             </button>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Centered Cancel Cash Request Confirmation Modal */}
+            {cancelConfirmOrder && (
+                <div
+                    className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setCancelConfirmOrder(null)}
+                >
+                    <div
+                        className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-200 text-center space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                            <AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-base font-bold text-slate-900">
+                                Cancel Order {formatOrderToken(cancelConfirmOrder.order_token)}?
+                            </h3>
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                                This will cancel the unpaid cash request and free{" "}
+                                <span className="font-semibold text-slate-700">
+                                    Table {cancelConfirmOrder.table_number}
+                                </span>
+                                .
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setCancelConfirmOrder(null)}
+                                className="flex-1 min-h-[42px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer"
+                            >
+                                Keep Order
+                            </button>
+                            <button
+                                type="button"
+                                onClick={confirmCancelCashOrder}
+                                className="flex-1 min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition cursor-pointer"
+                            >
+                                Yes, Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Centered Notification / Error Popup Modal */}
+            {popupNotice && (
+                <div
+                    className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+                    onClick={() => setPopupNotice(null)}
+                >
+                    <div
+                        className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-slate-200 text-center space-y-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                            <XCircle className="w-6 h-6" />
+                        </div>
+                        <div className="space-y-1">
+                            <h3 className="text-base font-bold text-slate-900">
+                                {popupNotice.title}
+                            </h3>
+                            <p className="text-xs text-slate-500 leading-relaxed">
+                                {popupNotice.message}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setPopupNotice(null)}
+                            className="w-full min-h-[42px] rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                        >
+                            OK
+                        </button>
                     </div>
                 </div>
             )}
